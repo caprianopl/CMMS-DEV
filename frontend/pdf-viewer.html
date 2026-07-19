@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podgląd dokumentu</title>
+  <style>
+    /*  ̪̪̪ Reset i Blokada Viewportu  ̪̪̪ */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      background: #1a1a2e;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+
+      /* iOS: zapobiega "gumce" i przypadkowym gestom na całej stronie */
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /*  ̪̪̪ Toolbar (responsywny: na telefonie 2 rzędy)  ̪̪̪ */
+    #toolbar {
+      display: flex;
+      flex-wrap: wrap;              /* 2 rzędy zamiast scrolla w poziomie */
+      align-items: center;
+      gap: 8px;
+
+      padding: 8px 10px;
+      background: #0f172a;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+
+      width: 100vw;
+      flex-shrink: 0;
+      z-index: 100;
+
+      /* zamiast overflow-x:auto */
+      overflow: hidden;
+    }
+
+    #toolbar button {
+      flex: 0 0 auto;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #e2e8f0;
+      min-width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    #toolbar button:active { background: rgba(255,255,255,0.3); }
+
+    #pageInfo {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      min-width: 62px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    #zoomSelect {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: white;
+      border: 1px solid #334155;
+      height: 36px;
+      padding: 0 5px;
+      border-radius: 6px;
+    }
+
+    /* Tytuł dokumentu tylko na dużych ekranach */
+    #docTitle {
+      display: none;
+      font-size: 0.8rem;
+      color: #64748b;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 10px;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    #btnDownload {
+      background: rgba(59, 130, 246, 0.2) !important;
+      color: #93c5fd !important;
+    }
+
+    #btnClose {
+      background: rgba(239,68,68,0.2) !important;
+      color: #fca5a5 !important;
+      margin-left: auto;
+    }
+
+    /*  ̪̪̪ PDF Container  ̪̪̪ */
+    #pdfContainer {
+      flex: 1;
+      width: 100%;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #1a1a2e;
+
+      overflow-x: auto;
+      padding: 0; /* padding jest w viewerze */
+      touch-action: none;
+    }
+
+    #pdfViewer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 16px;
+      min-width: min-content;
+      will-change: transform;
+    }
+
+    .pdf-page-wrap {
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      background: white;
+      position: relative;
+      overflow: visible;
+      border-radius: 6px;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /*  ̪̪̪ Desktop  ̪̪̪ */
+    @media (min-width: 768px) {
+      #toolbar { flex-wrap: nowrap; height: 56px; padding: 0 10px; overflow-x: auto; white-space: nowrap; }
+      #toolbar::-webkit-scrollbar { display: none; }
+      #toolbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+      #docTitle { display: block; }
+
+      .pdf-page-wrap { border-radius: 0; }
+      #pdfViewer { padding: 15px 0; gap: 20px; }
+      #pdfContainer { overflow-x: auto; }
+    }
+
+    /*  ̪̪̪ Loader  ̪̪̪ */
+    #loadingMsg {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #94a3b8;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div id="toolbar">
+    <button id="btnPrev" title="Poprzednia strona">◀</button>
+    <span id="pageInfo">...</span>
+    <button id="btnNext" title="Następna strona">▶</button>
+
+    <button id="btnZoomOut" title="Pomniejsz">−</button>
+    <select id="zoomSelect" title="Zoom">
+      <option value="page-width" selected>Szerokość</option>
+      <option value="0.5">50%</option>
+      <option value="0.75">75%</option>
+      <option value="1">100%</option>
+      <option value="1.5">150%</option>
+      <option value="2">200%</option>
+    </select>
+    <button id="btnZoomIn" title="Powiększ">+</button>
+
+    <span id="docTitle"></span>
+    <button id="btnDownload" title="Pobierz PDF">⬇</button>
+    <button id="btnOpen" title="Otwórz w nowej karcie">↗</button>
+    <button id="btnClose" onclick="closeViewer()" title="Zamknij">✕</button>
+  </div>
+
+  <div id="pdfContainer">
+    <div id="loadingMsg">
+      <div class="spinner"></div>
+      <span>Wczytywanie PDF...</span>
+    </div>
+    <div id="pdfViewer" style="display:none"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const params = new URLSearchParams(location.search);
+    const pdfUrl = params.get('url');
+    const docName = params.get('name') || 'Dokument';
+
+    document.getElementById('docTitle').textContent = docName;
+
+    // Przycisk "Otwórz w nowej karcie" ma sens tylko gdy viewer jest osadzony w iframe
+    if (window.parent === window) {
+      document.getElementById('btnOpen').style.display = 'none';
+    }
+
+    document.getElementById('btnOpen').onclick = () => {
+      const viewerUrl = `pdf-viewer.html?url=${encodeURIComponent(pdfUrl)}&name=${encodeURIComponent(docName)}`;
+      window.open(viewerUrl, '_blank');
+    };
+    document.getElementById('btnDownload').onclick = async () => {
+      try {
+        const res = await fetch(pdfUrl);
+        if (!res.ok) throw new Error('fetch failed');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = docName.endsWith('.pdf') ? docName : docName + '.pdf';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      } catch {
+        // Fallback: open in new tab (e.g. CORS blocked)
+        window.open(pdfUrl, '_blank');
+      }
+    };
+
+    let pdfDoc = null, currentPage = 1, currentScale = 'page-width';
+    let _lastNumericScale = 1; // tracks the actual numeric scale used in last render
+
+    // Wymuszenie "fit to width" z marginesem na telefonie (żeby nie łapać 100vw co do piksela)
+    const FIT_PADDING_PX = 24;
+    // Minimalna szerokość canvasu (px) – zapobiega renderowaniu na bardzo wąskich widokach
+    const MIN_CANVAS_WIDTH_PX = 200;
+    // Limity zoomu
+    const MIN_ZOOM_SCALE = 0.5;
+    const MAX_ZOOM_SCALE = 4;
+
+    function closeViewer() {
+      if (window.parent !== window) {
+        window.parent.postMessage('pdf-viewer-close', '*');
+      } else {
+        window.close();
+      }
+    }
+
+    async function loadPdf() {
+      if (!pdfUrl) return;
+      try {
+        const task = pdfjsLib.getDocument({
+          url: pdfUrl,
+          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapPacked: true,
+        });
+        pdfDoc = await task.promise;
+        document.getElementById('loadingMsg').style.display = 'none';
+        document.getElementById('pdfViewer').style.display = 'flex';
+        requestAnimationFrame(() => renderAllPages());
+      } catch (e) {
+        document.getElementById('loadingMsg').innerHTML = `Błąd ładowania PDF.`;
+      }
+    }
+
+    async function renderAllPages() {
+      const viewer = document.getElementById('pdfViewer');
+      viewer.innerHTML = '';
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const wrap = document.createElement('div');
+        wrap.className = 'pdf-page-wrap';
+        wrap.id = `page-wrap-${i}`;
+        viewer.appendChild(wrap);
+        await renderSinglePage(i, wrap);
+      }
+      updatePageInfo();
+    }
+
+    function _getFitScale(page) {
+      // Liczymy faktyczną szerokość containeru
+      const containerW = document.getElementById('pdfContainer').clientWidth;
+      const targetW = Math.max(MIN_CANVAS_WIDTH_PX, containerW - FIT_PADDING_PX);
+      const pageW = page.getViewport({ scale: 1 }).width;
+      return targetW / pageW;
+    }
+
+    async function renderSinglePage(pageNum, wrap) {
+      const page = await pdfDoc.getPage(pageNum);
+      const dpr = window.devicePixelRatio || 1;
+      let scale = 1;
+
+      if (currentScale === 'page-width') {
+        scale = _getFitScale(page);
+        _lastNumericScale = scale;
+      } else {
+        scale = parseFloat(currentScale);
+        _lastNumericScale = scale;
+      }
+
+      if (!Number.isFinite(scale) || scale <= 0) scale = 1;
+
+      const viewport = page.getViewport({ scale: scale * dpr });
+
+      wrap.innerHTML = '';
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      // CSS size in logical pixels
+      const cssW = viewport.width / dpr;
+      const cssH = viewport.height / dpr;
+      canvas.style.width = cssW + 'px';
+      canvas.style.height = cssH + 'px';
+      wrap.style.width = cssW + 'px';
+
+      wrap.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    }
+
+    function updatePageInfo() {
+      document.getElementById('pageInfo').textContent = `${currentPage} / ${pdfDoc.numPages}`;
+    }
+
+    // -------- Obsługa scrollowania i przycisków --------
+
+    document.getElementById('pdfContainer').onscroll = () => {
+      const wraps = document.querySelectorAll('.pdf-page-wrap');
+      wraps.forEach(w => {
+        const r = w.getBoundingClientRect();
+        if (r.top >= 0 && r.top < window.innerHeight / 2) {
+          currentPage = parseInt(w.id.split('-')[2]);
+          updatePageInfo();
+        }
+      });
+    };
+
+    document.getElementById('btnPrev').onclick = () => {
+      if (currentPage > 1) document.getElementById(`page-wrap-${currentPage-1}`).scrollIntoView();
+    };
+    document.getElementById('btnNext').onclick = () => {
+      if (currentPage < pdfDoc.numPages) document.getElementById(`page-wrap-${currentPage+1}`).scrollIntoView();
+    };
+
+    document.getElementById('zoomSelect').onchange = (e) => {
+      currentScale = e.target.value;
+      renderAllPages();
+    };
+    document.getElementById('btnZoomIn').onclick = () => {
+      let val = currentScale === 'page-width' ? 1 : parseFloat(currentScale);
+      currentScale = (val + 0.25).toString();
+      renderAllPages();
+    };
+    document.getElementById('btnZoomOut').onclick = () => {
+      let val = currentScale === 'page-width' ? 1 : parseFloat(currentScale);
+      currentScale = Math.max(0.5, val - 0.25).toString();
+      renderAllPages();
+    };
+
+    // iOS/Android: przy zmianie orientacji raf + ponowne dopasowanie
+    let _resizeRaf = null;
+    window.addEventListener('resize', () => {
+      if (currentScale !== 'page-width') return;
+      if (_resizeRaf) cancelAnimationFrame(_resizeRaf);
+      _resizeRaf = requestAnimationFrame(() => renderAllPages());
+    });
+
+    // -------- Touch handling: manual scroll + pinch-to-zoom on #pdfContainer --------
+    // touch-action: none on container → JS controls all gestures
+
+    let _touchStartDist = null;
+    let _touchStartScale = 1;
+    let _pinchOriginX = 0, _pinchOriginY = 0;
+    let _pinchActive = false;
+    let _scrollTouchId = null;
+    let _scrollStartY = 0, _scrollStartX = 0;
+    let _scrollOriginTop = 0, _scrollOriginLeft = 0;
+
+    const _pdfContainer = document.getElementById('pdfContainer');
+
+    _pdfContainer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1 && !_pinchActive) {
+        _scrollTouchId = e.touches[0].identifier;
+        _scrollStartY = e.touches[0].clientY;
+        _scrollStartX = e.touches[0].clientX;
+        _scrollOriginTop = _pdfContainer.scrollTop;
+        _scrollOriginLeft = _pdfContainer.scrollLeft;
+      } else if (e.touches.length === 2) {
+        _pinchActive = true;
+        _touchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        _touchStartScale = currentScale === 'page-width' ? _lastNumericScale : parseFloat(currentScale);
+        // Record pinch midpoint as transform origin (relative to viewer element)
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const viewerRect = document.getElementById('pdfViewer').getBoundingClientRect();
+        _pinchOriginX = midX - viewerRect.left;
+        _pinchOriginY = midY - viewerRect.top;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    _pdfContainer.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && !_pinchActive) {
+        const t = Array.from(e.touches).find(t => t.identifier === _scrollTouchId);
+        if (t) {
+          e.preventDefault();
+          _pdfContainer.scrollTop = _scrollOriginTop + (_scrollStartY - t.clientY);
+          _pdfContainer.scrollLeft = _scrollOriginLeft + (_scrollStartX - t.clientX);
+        }
+      } else if (e.touches.length === 2 && _touchStartDist !== null) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const ratio = dist / _touchStartDist;
+        const newScale = Math.min(MAX_ZOOM_SCALE, Math.max(MIN_ZOOM_SCALE, _touchStartScale * ratio));
+        currentScale = newScale.toFixed(2);
+        // Fast CSS transform preview from pinch midpoint – no re-render during drag
+        const viewer = document.getElementById('pdfViewer');
+        viewer.style.transformOrigin = `${_pinchOriginX}px ${_pinchOriginY}px`;
+        viewer.style.transform = `scale(${newScale / _touchStartScale})`;
+      }
+    }, { passive: false });
+
+    _pdfContainer.addEventListener('touchend', (e) => {
+      if (_pinchActive && e.touches.length < 2) {
+        _pinchActive = false;
+        _touchStartDist = null;
+        // Reset CSS transform and re-render at new quality
+        const viewer = document.getElementById('pdfViewer');
+        viewer.style.transform = '';
+        viewer.style.transformOrigin = '';
+        renderAllPages();
+      }
+      if (e.touches.length === 0) {
+        _pinchActive = false;
+        _scrollTouchId = null;
+      }
+    }, { passive: true });
+
+    loadPdf();
+  </script>
+</body>
+</html>

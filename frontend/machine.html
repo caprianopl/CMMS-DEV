@@ -1,0 +1,2598 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Karta maszyny – UR</title>
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const theme = saved || (prefersDark ? "dark" : "light");
+        if (theme === "light")
+          document.documentElement.setAttribute("data-theme", "light");
+      })();
+    </script>
+    <style>
+      #lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.92);
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 1rem;
+      }
+      #lightbox.open {
+        display: flex;
+      }
+      #lightboxImgWrap {
+        overflow: auto;
+        max-width: 94vw;
+        max-height: 78vh;
+        display: none;
+        border-radius: 6px;
+        cursor: grab;
+      }
+      #lightboxImgWrap:active {
+        cursor: grabbing;
+      }
+      #lightbox.mode-img #lightboxImgWrap {
+        display: block;
+      }
+      #lightboxImg {
+        display: block;
+        border-radius: 6px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        max-width: 94vw;
+        max-height: 78vh;
+        width: auto;
+        height: auto;
+        transition: width 0.1s;
+      }
+      #lightboxCaption {
+        margin-top: 0.6rem;
+        color: #e2e8f0;
+        font-size: 0.9rem;
+        text-align: center;
+        max-width: 90vw;
+        word-break: break-word;
+      }
+      #lightboxClose {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: #fff;
+        font-size: 1.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s;
+        z-index: 1;
+      }
+      #lightboxClose:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      #lightboxZoom {
+        display: none;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+      }
+      #lightbox.mode-img #lightboxZoom {
+        display: flex;
+      }
+      #lightboxZoom button {
+        background: rgba(255, 255, 255, 0.12);
+        border: none;
+        color: #fff;
+        font-size: 1.1rem;
+        width: 2.2rem;
+        height: 2.2rem;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s;
+      }
+      #lightboxZoom button:hover {
+        background: rgba(255, 255, 255, 0.25);
+      }
+      #lightboxZoomVal {
+        color: #cbd5e1;
+        font-size: 0.82rem;
+        min-width: 3rem;
+        text-align: center;
+      }
+      #lightboxOpen {
+        margin-top: 0.4rem;
+        color: #94a3b8;
+        font-size: 0.78rem;
+        text-decoration: underline;
+        cursor: pointer;
+        background: none;
+        border: none;
+      }
+      /* ─── PDF viewer (iframe overlay) ───────────────────────────────────── */
+      #pdfOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(0, 0, 0, 0.95);
+        flex-direction: column;
+      }
+      #pdfOverlay.open {
+        display: flex;
+      }
+      #pdfFrame {
+        width: 100%;
+        flex: 1;
+        border: none;
+        display: block;
+      }
+      /* ─── Autocomplete ───────────────────────────────────────────────────── */
+      .autocomplete-wrap {
+        position: relative;
+      }
+      .autocomplete-list {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        max-height: 220px;
+        overflow-y: auto;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+      .autocomplete-item {
+        padding: 0.55rem 0.85rem;
+        cursor: pointer;
+        font-size: 0.88rem;
+        border-bottom: 1px solid var(--border);
+        transition: background 0.12s;
+      }
+      .autocomplete-item:last-child {
+        border-bottom: none;
+      }
+      .autocomplete-item:hover {
+        background: var(--surface2);
+      }
+      .autocomplete-item .ac-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 0.1rem;
+      }
+      .autocomplete-item.new-type {
+        color: var(--accent);
+        font-style: italic;
+      }
+      /* ─── Type badge / inherited docs ───────────────────────────────────── */
+      .type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: rgba(59, 130, 246, 0.12);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 999px;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+      }
+      .inherited-doc {
+        opacity: 0.8;
+      }
+      .inherited-doc .doc-name::after {
+        content: " (globalny)";
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        font-style: italic;
+      }
+      .global-manual-doc .doc-name::after {
+        content: " (globalny manual)";
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        font-style: italic;
+      }
+      .tab-btn {
+        border: none;
+        background: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .tab-btn:hover {
+        color: var(--text);
+      }
+      .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="brand">
+        <a
+          href="#"
+          style="text-decoration: none; color: inherit"
+          onclick="
+            event.preventDefault();
+            goBack();
+          "
+          >← Powrót</a
+        >
+        <button
+          class="theme-toggle"
+          title="Zmień motyw"
+          onclick="
+            const html = document.documentElement;
+            const isLight = html.getAttribute('data-theme') === 'light';
+            if (isLight) {
+              html.removeAttribute('data-theme');
+              localStorage.setItem('theme', 'dark');
+            } else {
+              html.setAttribute('data-theme', 'light');
+              localStorage.setItem('theme', 'light');
+            }
+          "
+        >
+          <span class="icon-dark">🌙</span>
+          <span class="icon-light">☀️</span>
+        </button>
+      </div>
+      <div class="navbar-credit">Zaprojektował i stworzył Paweł Kaprian</div>
+      <div class="nav-user" id="navUser" style="display: none">
+        <span id="navEmail" style="font-size: 0.8rem"></span>
+        <span id="navBadge" class="badge"></span>
+        <a id="navAdmin" href="admin.html" style="display: none">Admin</a>
+        <a onclick="logout()" style="cursor: pointer">Wyloguj</a>
+      </div>
+    </nav>
+
+    <div
+      id="authErr"
+      style="
+        display: none;
+        padding: 2rem;
+        text-align: center;
+        color: var(--danger);
+      "
+    >
+      Brak dostępu – <a href="login.html">zaloguj się</a>
+    </div>
+    <div id="spinner" class="spinner show">Ładowanie karty maszyny…</div>
+
+    <div id="pageContent" style="display: none; padding-bottom: 3rem">
+      <div class="machine-hero">
+        <div class="breadcrumb" id="breadcrumb"></div>
+        <div class="machine-title" id="machineName"></div>
+        <div class="machine-subtitle" id="machineSubtitle"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">📋 Dane techniczne</span>
+          <div id="adminMachineButtons" style="display: none">
+            <button class="btn btn-edit btn-sm" onclick="editMachine()">
+              ✏️ Edytuj
+            </button>
+            <button class="btn btn-del btn-sm" onclick="deleteMachine()">
+              🗑️
+            </button>
+          </div>
+        </div>
+        <div class="info-grid" id="infoGrid"></div>
+        <div
+          id="machineNotes"
+          style="
+            display: none;
+            margin-top: 0.6rem;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 0.65rem 0.9rem;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+          "
+        ></div>
+        <!-- ▼ NOTATKI SERWISOWE (fix) ▼ -->
+        <div
+          id="machineServiceNotes"
+          style="
+            display: none;
+            margin-top: 0.6rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0.65rem 0.9rem;
+            font-size: 0.88rem;
+          "
+        ></div>
+      </div>
+
+      <div class="section" id="sectionPhotos">
+        <div class="section-header">
+          <span class="section-title">📷 Zdjęcia</span>
+          <button
+            id="btnAddPic"
+            class="btn btn-add btn-sm"
+            style="display: none"
+            onclick="addPhotoToMachine()"
+          >
+            + Zdjęcie
+          </button>
+        </div>
+        <div class="photo-grid" id="photoGrid">
+          <div class="empty-state" style="grid-column: 1/-1">
+            <p>Brak zdjęć</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="sectionDocs">
+        <div class="section-header">
+          <span class="section-title">📄 Dokumenty</span>
+          <button
+            id="btnAddDoc"
+            class="btn btn-add btn-sm"
+            style="display: none"
+            onclick="addDocToMachine()"
+          >
+            + Dokument
+          </button>
+        </div>
+        <div class="doc-list" id="docList">
+          <div class="empty-state"><p>Brak dokumentów</p></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">🔩 Podzespoły</span>
+          <button
+            id="btnAddComp"
+            class="btn btn-add btn-sm"
+            style="display: none"
+            onclick="addComponent()"
+          >
+            + Podzespół
+          </button>
+        </div>
+        <div class="component-list" id="componentList">
+          <div class="empty-state"><p>Brak podzespołów</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Lightbox (zdjęcia) ───────────────────────────────────────────── -->
+    <div id="lightbox" onclick="if (event.target === this) closeLightbox();">
+      <button id="lightboxClose" onclick="closeLightbox()">✕</button>
+      <div id="lightboxImgWrap"><img id="lightboxImg" src="" alt="" /></div>
+      <div id="lightboxZoom">
+        <button onclick="lbZoom(-0.25)" title="Pomniejsz">−</button>
+        <span id="lightboxZoomVal">100%</span>
+        <button onclick="lbZoom(+0.25)" title="Powiększ">+</button>
+        <button
+          onclick="lbZoomReset()"
+          style="
+            font-size: 0.75rem;
+            width: auto;
+            padding: 0 0.6rem;
+            border-radius: 1rem;
+          "
+        >
+          ↺
+        </button>
+      </div>
+      <div id="lightboxCaption"></div>
+      <button id="lightboxOpen" onclick="window.open(_lightboxUrl, '_blank')">
+        ↗ Otwórz w nowej karcie
+      </button>
+    </div>
+
+    <!-- ─── PDF Overlay (pełny czytnik) ──────────────────────────────────── -->
+    <div id="pdfOverlay">
+      <iframe id="pdfFrame" src="" allow="fullscreen"></iframe>
+    </div>
+
+    <!-- ─── Modal ─────────────────────────────────────────────────────────── -->
+    <div
+      class="modal-overlay"
+      id="modal"
+      onclick="if (event.target === this) closeModal();"
+    >
+      <div class="modal-box">
+        <h3 id="modalTitle"></h3>
+        <div id="modalBody"></div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeModal()">Anuluj</button>
+          <button class="btn btn-primary" id="modalConfirm" style="width: auto">
+            Zapisz
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="prevent-swipe-back.js"></script>
+
+    <script>
+      // ─── Auth ──────────────────────────────────────────────────────────────
+      const token = localStorage.getItem("token");
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+      if (!token || !user) {
+        document.getElementById("authErr").style.display = "block";
+        document.getElementById("spinner").classList.remove("show");
+      } else {
+        const navUser = document.getElementById("navUser");
+        navUser.style.display = "flex";
+        document.getElementById("navEmail").textContent = user.email;
+        const badge = document.getElementById("navBadge");
+        badge.textContent = user.role;
+        badge.className =
+          "badge " + (user.role === "ADMIN" ? "badge-admin" : "badge-user");
+        if (user.role === "ADMIN")
+          document.getElementById("navAdmin").style.display = "inline";
+      }
+
+      const isAdmin = user && user.role === "ADMIN";
+      const machineId = new URLSearchParams(location.search).get("id");
+      let machineData = null;
+      let perms = {};
+
+      function clearSessionData() {
+        const theme = localStorage.getItem("theme");
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (theme !== null) localStorage.setItem("theme", theme);
+      }
+
+      async function logout() {
+        try {
+          await fetch("/api/logout", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+        } catch {}
+        clearSessionData();
+        location.href = "login.html";
+      }
+
+      function goBack() {
+        sessionStorage.setItem("forceHallsReload", "1");
+        if (history.length > 1) {
+          history.back();
+        } else {
+          window.location.href = "halls.html";
+        }
+      }
+
+      async function loadPerms() {
+        if (isAdmin) {
+          perms = {
+            canAddPhotos: true,
+            canAddDocuments: true,
+            canAddComponents: true,
+            canEditMachines: true,
+            canAddMachines: true,
+          };
+          return;
+        }
+        try {
+          const res = await fetch("/api/me", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            try {
+              perms = JSON.parse(data.permissions || "{}");
+            } catch {
+              perms = {};
+            }
+          }
+        } catch {
+          perms = {};
+        }
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            Authorization: "Bearer " + token,
+            ...(opts.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          clearSessionData();
+          location.replace("login.html?reason=expired");
+          throw new Error("Sesja wygasła");
+        }
+        const data = res.headers.get("content-type")?.includes("json")
+          ? await res.json()
+          : {};
+        if (!res.ok) throw new Error(data.error || "Błąd serwera");
+        return data;
+      }
+
+      async function apiJSON(url, method, body) {
+        return api(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      }
+
+      async function loadMachine() {
+        if (!machineId) {
+          location.href = "halls.html";
+          return;
+        }
+        try {
+          await loadPerms();
+          machineData = await api(`/api/machines/${machineId}`);
+          renderMachine(machineData);
+          document.getElementById("spinner").classList.remove("show");
+          document.getElementById("pageContent").style.display = "block";
+        } catch (err) {
+          document.getElementById("spinner").innerHTML =
+            `<p style="color:var(--danger)">Błąd: ${escHtml(err.message)}</p>`;
+        }
+      }
+
+      function renderMachine(m) {
+        document.title = m.name + " – UR";
+        document.getElementById("machineName").textContent = m.name;
+        document.getElementById("machineSubtitle").textContent = [
+          m.manufacturer,
+          m.model,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+        const bc = document.getElementById("breadcrumb");
+        bc.innerHTML = `<a href="halls.html">${escHtml(m.line.hall.name)}</a>
+        <span class="sep">›</span><span>${escHtml(m.line.name)}</span>`;
+
+        if (isAdmin || perms.canEditMachines)
+          document.getElementById("adminMachineButtons").style.display = "flex";
+        if (isAdmin || perms.canAddPhotos)
+          document.getElementById("btnAddPic").style.display = "inline-flex";
+        if (isAdmin || perms.canAddDocuments)
+          document.getElementById("btnAddDoc").style.display = "inline-flex";
+        if (isAdmin || perms.canAddComponents)
+          document.getElementById("btnAddComp").style.display = "inline-flex";
+
+        const infoItems = [
+          ["Producent", m.manufacturer],
+          ["Model", m.model],
+          ["Nr seryjny", m.serialNumber],
+          ["Rok produkcji", m.yearOfManuf],
+          ["Hala", m.line.hall.name],
+          ["Linia", m.line.name],
+        ].filter(([, v]) => v);
+
+        document.getElementById("infoGrid").innerHTML = infoItems
+          .map(
+            ([l, v]) =>
+              `<div class="info-item"><div class="info-label">${escHtml(l)}</div><div class="info-value">${escHtml(String(v))}</div></div>`,
+          )
+          .join("");
+
+        // Opis maszyny
+        if (m.description) {
+          const nd = document.getElementById("machineNotes");
+          nd.textContent = m.description;
+          nd.style.display = "block";
+        }
+
+        // ▼ Notatki serwisowe (fix) ▼
+        if (m.notes) {
+          const sn = document.getElementById("machineServiceNotes");
+          sn.innerHTML =
+            '<div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;' +
+            'letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.3rem">📝 Notatki serwisowe</div>' +
+            '<div style="white-space:pre-wrap;color:var(--text)">' +
+            escHtml(m.notes) +
+            "</div>";
+          sn.style.display = "block";
+        }
+
+        renderPhotos(m.photos);
+        renderDocs(m.documents, m.machineDocTypeAssignments || []);
+        renderComponents(m.components);
+      }
+
+      function renderPhotos(photos) {
+        const grid = document.getElementById("photoGrid");
+        if (!photos.length) {
+          grid.innerHTML =
+            '<div class="empty-state" style="grid-column:1/-1"><p>Brak zdjęć</p></div>';
+          return;
+        }
+        grid.innerHTML = photos
+          .map(
+            (p) => `
+        <div style="position:relative">
+          <a class="photo-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(p.url)}','${escAttr(p.caption || "Zdjęcie")}')">
+            <span class="photo-icon">📷</span>
+            <span class="photo-cap">${escHtml(p.caption || "Zdjęcie")}</span>
+            <span class="photo-ext">🔍</span>
+          </a>
+          ${isAdmin || perms.canAddPhotos ? `<button class="btn btn-edit btn-sm" style="position:absolute;top:0.2rem;right:2.1rem;padding:0.15rem 0.4rem" onclick="editPhoto(${p.id})">✏️</button>` : ""}
+          ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.2rem;right:0.2rem;padding:0.15rem 0.4rem" onclick="deletePhoto(${p.id})">✕</button>` : ""}
+        </div>`,
+          )
+          .join("");
+      }
+
+      function renderDocs(docs, globalAssignments) {
+        const list = document.getElementById("docList");
+        const allGlobalDocs = (globalAssignments || []).map(
+          (a) => a.machineDocumentType,
+        );
+        if (!docs.length && !allGlobalDocs.length) {
+          list.innerHTML =
+            '<div class="empty-state"><p>Brak dokumentów</p></div>';
+          return;
+        }
+
+        const globalHTML = allGlobalDocs
+          .map(
+            (d) => `
+        <div class="inherited-doc" style="position:relative;margin-bottom:0.3rem">
+          <a class="doc-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(d.url)}','${escAttr(d.name)}')">
+            <span class="doc-icon">📄</span>
+            <span class="doc-info">
+              <span class="doc-name">${escHtml(d.name)}</span>
+              ${d.description ? `<span class="doc-desc">${escHtml(d.description)}</span>` : ""}
+            </span>
+            <span class="doc-ext">🔍</span>
+          </a>
+          ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.2rem;right:0.2rem;padding:0.15rem 0.4rem" onclick="unassignGlobalDoc(${d.id})">✕</button>` : ""}
+        </div>`,
+          )
+          .join("");
+
+        const ownHTML = docs
+          .map(
+            (d) => `
+        <div style="position:relative">
+          <a class="doc-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(d.url)}','${escAttr(d.name)}')">
+            <span class="doc-icon">📄</span>
+            <span class="doc-info">
+              <span class="doc-name">${escHtml(d.name)}</span>
+              ${d.description ? `<span class="doc-desc">${escHtml(d.description)}</span>` : ""}
+            </span>
+            <span class="doc-ext">🔍</span>
+          </a>
+          ${isAdmin || perms.canAddDocuments ? `<button class="btn btn-edit btn-sm" style="position:absolute;top:0.2rem;right:2.1rem;padding:0.15rem 0.4rem" onclick="editDoc(${d.id})">✏️</button>` : ""}
+          ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.2rem;right:0.2rem;padding:0.15rem 0.4rem" onclick="deleteDoc(${d.id})">✕</button>` : ""}
+        </div>`,
+          )
+          .join("");
+
+        list.innerHTML = globalHTML + ownHTML;
+      }
+
+      async function unassignGlobalDoc(docTypeId) {
+        if (!confirm("Odpiąć ten globalny dokument od maszyny?")) return;
+        try {
+          await apiJSON(
+            `/api/machine-document-types/${docTypeId}/assign/${machineId}`,
+            "DELETE",
+          );
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      const CATEGORY_LABELS = {
+        MOTOR: "Silnik",
+        INVERTER: "Falownik",
+        PLC: "PLC",
+        HMI: "HMI/Panel",
+        SENSOR: "Czujnik",
+        VALVE: "Zawór",
+        PUMP: "Pompa",
+        BEARING: "Łożysko",
+        GEARBOX: "Przekładnia",
+        RELAY: "Przekaźnik",
+        CONTACTOR: "Stycznik",
+        CIRCUIT_BREAKER: "Wyłącznik",
+        CABLE: "Kabel",
+        PRINTER: "Drukarka/Znakowarka",
+        BELT: "Taśma / Pas / Łańcuch",
+        ACTUATOR: "Siłownik",
+        KNIFE: "Nóż / Narzędzie tnące",
+        HEATER: "Grzałka / Termopara",
+        SAFETY: "Bezpieczeństwo (E-Stop)",
+        POWER_SUPPLY: "Zasilacz",
+        ENCODER: "Enkoder / Pomiar",
+        NOZZLE: "Dysza / Zraszacz",
+        OTHER: "Inne",
+      };
+
+      const CATEGORY_COLORS = {
+        MOTOR: "#f59e0b",
+        INVERTER: "#8b5cf6",
+        PLC: "#06b6d4",
+        HMI: "#10b981",
+        SENSOR: "#3b82f6",
+        VALVE: "#ef4444",
+        PUMP: "#f97316",
+        BEARING: "#84cc16",
+        GEARBOX: "#6366f1",
+        RELAY: "#ec4899",
+        CONTACTOR: "#14b8a6",
+        CIRCUIT_BREAKER: "#f43f5e",
+        CABLE: "#a3a3a3",
+        PRINTER: "#475569",
+        BELT: "#7c2d12",
+        ACTUATOR: "#be185d",
+        KNIFE: "#64748b",
+        HEATER: "#ea580c",
+        SAFETY: "#b91c1c",
+        POWER_SUPPLY: "#15803d",
+        ENCODER: "#0369a1",
+        NOZZLE: "#2dd4bf",
+      };
+
+      function catBadge(cat) {
+        const color = CATEGORY_COLORS[cat] || "#94a3b8";
+        return `<span class="cat-badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${CATEGORY_LABELS[cat] || cat || "Inne"}</span>`;
+      }
+
+      function renderComponents(components) {
+        const list = document.getElementById("componentList");
+        if (!components.length) {
+          list.innerHTML =
+            '<div class="empty-state"><p>Brak podzespołów</p></div>';
+          return;
+        }
+        list.innerHTML = components.map((c) => buildComponentHTML(c)).join("");
+        list.querySelectorAll(".comp-header").forEach((h) => {
+          h.addEventListener("click", (e) => {
+            if (!e.target.closest("button")) toggleComp(h);
+          });
+        });
+      }
+
+      function buildComponentHTML(c) {
+        const infoLine = [c.manufacturer, c.model].filter(Boolean).join(" · ");
+        const ownDocs = c.documents || [];
+        const typeDocs = c.componentType?.documents || [];
+        const globalManualDocs = (c.globalManualAssignments || []).map(
+          (a) => a.globalManual,
+        );
+
+        const paramsHTML = c.parameters.length
+          ? `
+        <table class="param-table">
+          ${c.parameters
+            .map(
+              (p) => `<tr>
+            <td>${escHtml(p.name)}</td>
+            <td>${escHtml(p.value)}</td>
+            <td>${escHtml(p.unit || "")}</td>
+            ${isAdmin || perms.canAddComponents ? `<td style="width:2rem"><button class="btn btn-edit" style="padding:0.1rem 0.35rem;font-size:0.7rem" onclick="editParam(${p.id})">✏️</button></td>` : ""}
+            ${isAdmin ? `<td style="width:2rem"><button class="btn btn-del" style="padding:0.1rem 0.35rem;font-size:0.7rem" onclick="deleteParam(${p.id})">✕</button></td>` : ""}
+          </tr>`,
+            )
+            .join("")}
+        </table>`
+          : '<p style="color:var(--text-muted);font-size:0.82rem">Brak parametrów</p>';
+
+        const adminCompBtns = isAdmin
+          ? `
+        <button class="btn btn-edit btn-sm" onclick="editComponent(${c.id})">✏️</button>
+        <button class="btn btn-del btn-sm" onclick="deleteComponent(${c.id},'${escAttr(c.name)}')">🗑️</button>`
+          : "";
+
+        const subBtns = [];
+        if (isAdmin || perms.canAddComponents)
+          subBtns.push(
+            `<button class="btn btn-add btn-sm" onclick="addParam(${c.id})">+ Parametr</button>`,
+          );
+        if (isAdmin || perms.canAddComponents)
+          subBtns.push(
+            `<button class="btn btn-edit btn-sm" onclick="cloneComponentToMachines(${c.id})">📋 Przypisz do maszyn</button>`,
+          );
+        if (isAdmin || perms.canAddDocuments)
+          subBtns.push(
+            `<button class="btn btn-add btn-sm" onclick="addDocToComponent(${c.id})">+ Dokument</button>`,
+          );
+        if (isAdmin || perms.canAddPhotos)
+          subBtns.push(
+            `<button class="btn btn-add btn-sm" onclick="addPhotoToComponent(${c.id})">+ Zdjęcie</button>`,
+          );
+        const adminSubBtns = subBtns.length
+          ? `<div class="admin-row" style="margin-top:0.5rem">${subBtns.join("")}</div>`
+          : "";
+
+        const allDocsHTML = (() => {
+          if (!ownDocs.length && !typeDocs.length && !globalManualDocs.length)
+            return '<p style="color:var(--text-muted);font-size:0.82rem">Brak dokumentów</p>';
+          const typeDocsHTML = typeDocs
+            .map(
+              (d) => `
+          <div class="inherited-doc" style="margin-bottom:0.3rem">
+            <a class="doc-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(d.url)}','${escAttr(d.name)}')" style="padding:0.4rem 0.6rem">
+              <span class="doc-icon" style="font-size:0.9rem">📄</span>
+              <span class="doc-info"><span class="doc-name" style="font-size:0.82rem">${escHtml(d.name)}</span></span>
+              <span class="doc-ext">🔍</span>
+            </a>
+          </div>`,
+            )
+            .join("");
+          const globalManualDocsHTML = globalManualDocs
+            .map(
+              (d) => `
+          <div class="inherited-doc global-manual-doc" style="position:relative;margin-bottom:0.3rem">
+            <a class="doc-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(d.url)}','${escAttr(d.name)}')" style="padding:0.4rem 0.6rem">
+              <span class="doc-icon" style="font-size:0.9rem">📄</span>
+              <span class="doc-info"><span class="doc-name" style="font-size:0.82rem">${escHtml(d.name)}</span></span>
+              <span class="doc-ext">🔍</span>
+            </a>
+            ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.15rem;right:0.15rem;padding:0.1rem 0.3rem;font-size:0.7rem" onclick="unassignGlobalManualFromComponent(${d.id},${c.id})">✕</button>` : ""}
+          </div>`,
+            )
+            .join("");
+          const ownDocsHTML = ownDocs
+            .map(
+              (d) => `
+          <div style="position:relative;margin-bottom:0.3rem">
+            <a class="doc-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(d.url)}','${escAttr(d.name)}')" style="padding:0.4rem 0.6rem">
+              <span class="doc-icon" style="font-size:0.9rem">📄</span>
+              <span class="doc-info"><span class="doc-name" style="font-size:0.82rem">${escHtml(d.name)}</span></span>
+              <span class="doc-ext">🔍</span>
+            </a>
+            ${isAdmin || perms.canAddDocuments ? `<button class="btn btn-edit btn-sm" style="position:absolute;top:0.15rem;right:2rem;padding:0.1rem 0.3rem;font-size:0.7rem" onclick="editCompDoc(${d.id})">✏️</button>` : ""}
+            ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.15rem;right:0.15rem;padding:0.1rem 0.3rem;font-size:0.7rem" onclick="deleteCompDoc(${d.id})">✕</button>` : ""}
+          </div>`,
+            )
+            .join("");
+          return typeDocsHTML + globalManualDocsHTML + ownDocsHTML;
+        })();
+
+        const picsHTML = c.photos.length
+          ? `<div class="photo-grid" style="grid-template-columns:repeat(3,1fr);gap:0.3rem">` +
+            c.photos
+              .map(
+                (p) => `
+            <div style="position:relative">
+              <a class="photo-item" href="javascript:void(0)" onclick="openLightbox('${escAttr(p.url)}','${escAttr(p.caption || "Zdjęcie")}')" style="padding:0.35rem 0.5rem;font-size:0.8rem">
+                <span>📷</span>
+                <span class="photo-cap" style="font-size:0.72rem">${escHtml(p.caption || "Zdjęcie")}</span>
+                <span class="photo-ext" style="font-size:0.7rem">🔍</span>
+              </a>
+              ${isAdmin || perms.canAddPhotos ? `<button class="btn btn-edit btn-sm" style="position:absolute;top:0.1rem;right:1.95rem;padding:0.08rem 0.3rem;font-size:0.65rem" onclick="editCompPhoto(${p.id})">✏️</button>` : ""}
+              ${isAdmin ? `<button class="btn btn-del btn-sm" style="position:absolute;top:0.1rem;right:0.1rem;padding:0.08rem 0.3rem;font-size:0.65rem" onclick="deleteCompPhoto(${p.id})">✕</button>` : ""}
+            </div>`,
+              )
+              .join("") +
+            "</div>"
+          : '<p style="color:var(--text-muted);font-size:0.82rem">Brak zdjęć</p>';
+
+        const typeBadgeHTML = c.componentType
+          ? `<div class="type-badge">🔗 ${escHtml(c.componentType.name)}</div>`
+          : "";
+
+        return `<div class="comp-item" id="comp-${c.id}">
+        <div class="comp-header">
+          <span class="comp-toggle">▶</span>
+          ${catBadge(c.category)}
+          <span class="comp-name">${escHtml(c.name)}</span>
+          <span class="comp-model">${escHtml(infoLine)}</span>
+          ${adminCompBtns}
+        </div>
+        <div class="comp-body">
+          ${typeBadgeHTML}
+          ${c.serialNumber ? `<p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem">SN: ${escHtml(c.serialNumber)}</p>` : ""}
+          ${c.description ? `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.5rem">${escHtml(c.description)}</p>` : ""}
+          <div class="comp-section">
+            <div class="comp-section-title">⚡ Parametry techniczne</div>
+            ${paramsHTML}
+          </div>
+          <div class="comp-section">
+            <div class="comp-section-title">📄 Dokumenty / Manualy</div>
+            ${allDocsHTML}
+          </div>
+          <div class="comp-section">
+            <div class="comp-section-title">📷 Zdjęcia</div>
+            ${picsHTML}
+          </div>
+          ${c.notes ? `<div class="comp-section"><div class="comp-section-title">📝 Notatki</div><p style="font-size:0.85rem;color:var(--text-muted)">${escHtml(c.notes)}</p></div>` : ""}
+          ${adminSubBtns}
+        </div>
+      </div>`;
+      }
+
+      function toggleComp(header) {
+        const body = header.nextElementSibling;
+        const wasOpen = header.classList.contains("open");
+        header.classList.toggle("open", !wasOpen);
+        body.classList.toggle("open", !wasOpen);
+
+        if (!wasOpen) {
+          const compName =
+            header.querySelector(".comp-name")?.textContent?.trim() || "";
+          fetch("/api/metrics", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({
+              event: "component_expand",
+              data: {
+                componentName: compName,
+                machineName: machineData?.name || "",
+              },
+            }),
+          }).catch(() => {});
+        }
+      }
+
+      // ─── Modal ────────────────────────────────────────────────────────────
+      let modalAction = null;
+      function openModal(title, bodyHTML, action, confirmLabel = "Zapisz") {
+        history.pushState({ overlay: "modal" }, "", location.href);
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalBody").innerHTML = bodyHTML;
+        modalAction = action;
+        document.getElementById("modalConfirm").textContent = confirmLabel;
+        document.getElementById("modalConfirm").onclick = () =>
+          modalAction && modalAction();
+        document.getElementById("modal").classList.add("open");
+      }
+      function closeModal() {
+        document.getElementById("modal").classList.remove("open");
+        modalAction = null;
+      }
+
+      function fld(
+        id,
+        label,
+        type = "text",
+        value = "",
+        placeholder = "",
+        req = false,
+        textarea = false,
+      ) {
+        if (textarea)
+          return `<div class="form-group">
+        <label>${escHtml(label)}${req ? " *" : ""}</label>
+        <textarea id="${id}" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:0.5rem 0.75rem;font-size:0.95rem;font-family:inherit;resize:vertical" placeholder="${escAttr(placeholder)}">${escHtml(value)}</textarea>
+      </div>`;
+        return `<div class="form-group">
+        <label>${escHtml(label)}${req ? " *" : ""}</label>
+        <input type="${type}" id="${id}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}" ${req ? "required" : ""} />
+      </div>`;
+      }
+
+      function selFld(id, label, options, value) {
+        const opts = options
+          .map(
+            ([v, l]) =>
+              `<option value="${v}" ${v === value ? "selected" : ""}>${escHtml(l)}</option>`,
+          )
+          .join("");
+        return `<div class="form-group"><label>${escHtml(label)}</label><select id="${id}" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:0.5rem 0.75rem;font-size:0.95rem">${opts}</select></div>`;
+      }
+
+      // ─── Upload helpers ───────────────────────────────────────────────────
+      function previewFile(input) {
+        const preview = document.getElementById("uploadPreview");
+        if (input.files?.[0]) {
+          preview.textContent =
+            "✅ " +
+            input.files[0].name +
+            " (" +
+            (input.files[0].size / 1024).toFixed(0) +
+            " KB)";
+          preview.style.display = "block";
+        }
+      }
+      function showProgress(pct) {
+        const p = document.getElementById("uploadProgress");
+        const b = document.getElementById("uploadBar");
+        if (p) {
+          p.classList.add("show");
+          b.style.width = pct + "%";
+        }
+      }
+      function hideProgress() {
+        const p = document.getElementById("uploadProgress");
+        if (p) p.classList.remove("show");
+      }
+
+      async function uploadPhoto(file) {
+        const formData = new FormData();
+        formData.append("photo", file);
+        formData.append("machineId", String(machineId));
+        if (machineData) {
+          formData.append("zone", machineData.line?.hall?.name || "");
+          formData.append("machineName", machineData.name || "");
+        }
+        const res = await fetch("/api/upload/photo", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Błąd uploadu");
+        return data;
+      }
+
+      async function uploadDocument(file) {
+        const formData = new FormData();
+        formData.append("document", file);
+        formData.append("machineId", String(machineId));
+        const res = await fetch("/api/upload/document", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Błąd uploadu");
+        return data;
+      }
+
+      // ─── Machine CRUD ─────────────────────────────────────────────────────
+      function editMachine() {
+        const m = machineData;
+        api("/api/halls")
+          .then((halls) => {
+            const lineOptions = halls.flatMap((h) =>
+              h.lines.map((l) => [String(l.id), `${h.name} › ${l.name}`]),
+            );
+            openModal(
+              "Edytuj maszynę",
+              fld("fName", "Nazwa *", "text", m.name, "", true) +
+                selFld("fLineId", "Linia *", lineOptions, String(m.line.id)) +
+                fld("fManuf", "Producent", "text", m.manufacturer || "") +
+                fld("fModel", "Model", "text", m.model || "") +
+                fld("fSerial", "Nr seryjny", "text", m.serialNumber || "") +
+                fld("fYear", "Rok produkcji", "number", m.yearOfManuf || "") +
+                fld(
+                  "fDesc",
+                  "Opis",
+                  "text",
+                  m.description || "",
+                  "",
+                  false,
+                  true,
+                ) +
+                fld(
+                  "fNotes",
+                  "Notatki serwisowe",
+                  "text",
+                  m.notes || "",
+                  "",
+                  false,
+                  true,
+                ),
+              async () => {
+                const name = document.getElementById("fName").value.trim();
+                if (!name) {
+                  alert("Nazwa jest wymagana");
+                  return;
+                }
+                try {
+                  await apiJSON(`/api/machines/${machineId}`, "PATCH", {
+                    name,
+                    lineId: parseInt(
+                      document.getElementById("fLineId").value,
+                      10,
+                    ),
+                    manufacturer:
+                      document.getElementById("fManuf").value.trim() || null,
+                    model:
+                      document.getElementById("fModel").value.trim() || null,
+                    serialNumber:
+                      document.getElementById("fSerial").value.trim() || null,
+                    yearOfManuf: document.getElementById("fYear").value || null,
+                    description:
+                      document.getElementById("fDesc").value.trim() || null,
+                    notes:
+                      document.getElementById("fNotes").value.trim() || null,
+                  });
+                  closeModal();
+                  await loadMachine();
+                } catch (e) {
+                  alert(e.message);
+                }
+              },
+            );
+          })
+          .catch(() => alert("Nie można pobrać listy hal"));
+      }
+
+      async function deleteMachine() {
+        if (
+          !confirm(
+            `Usunąć maszynę "${machineData.name}" i WSZYSTKIE jej podzespoły, dokumenty i zdjęcia?`,
+          )
+        )
+          return;
+        try {
+          await apiJSON(`/api/machines/${machineId}`, "DELETE");
+          location.href = "halls.html";
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Photos ────────────────────────────────────────────────────────────
+      function addPhotoToMachine() {
+        openModal(
+          "Dodaj zdjęcie do maszyny",
+          `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">Wgraj zdjęcie – zostanie zapisane w Cloudinary.</p>
+        <div class="form-group">
+          <label>Zdjęcie *</label>
+          <div class="file-upload-area">
+            <input type="file" id="fFile" accept="image/*" onchange="previewFile(this)" />
+            <span>📷 Kliknij lub przeciągnij zdjęcie (max 20 MB)</span>
+            <div class="upload-preview" id="uploadPreview" style="display:none"></div>
+          </div>
+          <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadBar" style="width:0%"></div></div>
+        </div>` +
+            fld(
+              "fCaption",
+              "Opis zdjęcia",
+              "text",
+              "",
+              "np. Szafa sterownicza",
+            ),
+          async () => {
+            const file = document.getElementById("fFile").files[0];
+            if (!file) {
+              alert("Wybierz plik");
+              return;
+            }
+            const btn = document.getElementById("modalConfirm");
+            btn.disabled = true;
+            btn.textContent = "Wysyłam…";
+            showProgress(20);
+            try {
+              const r = await uploadPhoto(file);
+              showProgress(80);
+              await apiJSON(`/api/machines/${machineId}/pics`, "POST", {
+                url: r.url,
+                caption:
+                  document.getElementById("fCaption").value.trim() || null,
+              });
+              showProgress(100);
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Wyślij";
+              hideProgress();
+            }
+          },
+          "Wyślij",
+        );
+      }
+
+      function addPhotoToComponent(componentId) {
+        openModal(
+          "Dodaj zdjęcie do podzespołu",
+          `<div class="form-group">
+          <label>Zdjęcie *</label>
+          <div class="file-upload-area">
+            <input type="file" id="fFile" accept="image/*" onchange="previewFile(this)" />
+            <span>📷 Kliknij lub przeciągnij zdjęcie (max 20 MB)</span>
+            <div class="upload-preview" id="uploadPreview" style="display:none"></div>
+          </div>
+          <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadBar" style="width:0%"></div></div>
+        </div>` +
+            fld(
+              "fCaption",
+              "Opis zdjęcia",
+              "text",
+              "",
+              "np. Tabliczka znamionowa silnika",
+            ),
+          async () => {
+            const file = document.getElementById("fFile").files[0];
+            if (!file) {
+              alert("Wybierz plik");
+              return;
+            }
+            const btn = document.getElementById("modalConfirm");
+            btn.disabled = true;
+            btn.textContent = "Wysyłam…";
+            showProgress(20);
+            try {
+              const r = await uploadPhoto(file);
+              showProgress(80);
+              await apiJSON(`/api/components/${componentId}/pics`, "POST", {
+                url: r.url,
+                caption:
+                  document.getElementById("fCaption").value.trim() || null,
+              });
+              showProgress(100);
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Wyślij";
+              hideProgress();
+            }
+          },
+          "Wyślij",
+        );
+      }
+
+      function editPhoto(photoId) {
+        const photo = machineData.photos.find((p) => p.id === photoId);
+        if (!photo) return;
+        openModal(
+          "Edytuj zdjęcie maszyny",
+          fld(
+            "fCaption",
+            "Opis zdjęcia",
+            "text",
+            photo.caption || "",
+            "np. Szafa sterownicza",
+          ) + fld("fUrl", "URL zdjęcia *", "text", photo.url, "", true),
+          async () => {
+            const url = document.getElementById("fUrl").value.trim();
+            if (!url) {
+              alert("URL zdjęcia jest wymagany");
+              return;
+            }
+            try {
+              await apiJSON(`/api/machines/pics/${photoId}`, "PATCH", {
+                caption:
+                  document.getElementById("fCaption").value.trim() || null,
+                url,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function editCompPhoto(photoId) {
+        const component = (machineData.components || []).find((c) =>
+          (c.photos || []).some((p) => p.id === photoId),
+        );
+        const photo = component?.photos?.find((p) => p.id === photoId);
+        if (!photo) return;
+        openModal(
+          "Edytuj zdjęcie podzespołu",
+          fld(
+            "fCaption",
+            "Opis zdjęcia",
+            "text",
+            photo.caption || "",
+            "np. Tabliczka znamionowa silnika",
+          ) + fld("fUrl", "URL zdjęcia *", "text", photo.url, "", true),
+          async () => {
+            const url = document.getElementById("fUrl").value.trim();
+            if (!url) {
+              alert("URL zdjęcia jest wymagany");
+              return;
+            }
+            try {
+              await apiJSON(`/api/components/pics/${photoId}`, "PATCH", {
+                caption:
+                  document.getElementById("fCaption").value.trim() || null,
+                url,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      async function deletePhoto(photoId) {
+        if (!confirm("Usunąć zdjęcie?")) return;
+        try {
+          await apiJSON(`/api/machines/pics/${photoId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      async function deleteCompPhoto(photoId) {
+        if (!confirm("Usunąć zdjęcie?")) return;
+        try {
+          await apiJSON(`/api/components/pics/${photoId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      let _gdtrSelected = null;
+      let _gdtrResults = [];
+      let _gdtrDebounce = null;
+      let _gmanSelected = null;
+      let _gmanResults = [];
+      let _gmanDebounce = null;
+      let _cloneSearchDebounce = null;
+      let _cloneSelectedMachineIds = new Set();
+
+      async function gdtrSearch(q) {
+        clearTimeout(_gdtrDebounce);
+        _gdtrDebounce = setTimeout(async () => {
+          const list = document.getElementById("gdtrList");
+          if (!list) return;
+          if (!q.trim()) {
+            list.style.display = "none";
+            return;
+          }
+          try {
+            const results = await api(
+              `/api/machine-document-types?q=${encodeURIComponent(q)}`,
+            );
+            _gdtrResults = results;
+            const items = results.map((t, i) => {
+              return `<div class="autocomplete-item" onclick="gdtrPick(${i})">
+              <div>${escHtml(t.name)}</div>
+              ${t.description ? `<div class="ac-sub">${escHtml(t.description)}</div>` : ""}
+            </div>`;
+            });
+            list.innerHTML = items.length
+              ? items.join("")
+              : '<div class="autocomplete-item" style="color:var(--text-muted)">Brak wyników</div>';
+            list.style.display = "block";
+          } catch {
+            list.style.display = "none";
+          }
+        }, 200);
+      }
+
+      function gdtrPick(index) {
+        const t = _gdtrResults[index];
+        if (!t) return;
+        _gdtrSelected = t;
+        const input = document.getElementById("gdtrInput");
+        if (input) input.value = t.name;
+        const list = document.getElementById("gdtrList");
+        if (list) list.style.display = "none";
+        const sel = document.getElementById("gdtrSelected");
+        if (sel) {
+          sel.style.display = "block";
+          sel.textContent = "✓ Wybrany DTR: " + t.name;
+        }
+      }
+
+      function gdtrClear() {
+        _gdtrSelected = null;
+        const input = document.getElementById("gdtrInput");
+        if (input) input.value = "";
+        const sel = document.getElementById("gdtrSelected");
+        if (sel) sel.style.display = "none";
+      }
+
+      async function gmanSearch(q) {
+        clearTimeout(_gmanDebounce);
+        _gmanDebounce = setTimeout(async () => {
+          const list = document.getElementById("gmanList");
+          if (!list) return;
+          if (!q.trim()) {
+            list.style.display = "none";
+            return;
+          }
+          try {
+            const results = await api(
+              `/api/global-component-manuals?q=${encodeURIComponent(q)}`,
+            );
+            _gmanResults = results;
+            const items = results.map((t, i) => {
+              return `<div class="autocomplete-item" onclick="gmanPick(${i})">
+              <div>${escHtml(t.name)}</div>
+              ${t.description ? `<div class="ac-sub">${escHtml(t.description)}</div>` : ""}
+            </div>`;
+            });
+            list.innerHTML = items.length
+              ? items.join("")
+              : '<div class="autocomplete-item" style="color:var(--text-muted)">Brak wyników</div>';
+            list.style.display = "block";
+          } catch {
+            list.style.display = "none";
+          }
+        }, 200);
+      }
+
+      function gmanPick(index) {
+        const t = _gmanResults[index];
+        if (!t) return;
+        _gmanSelected = t;
+        const input = document.getElementById("gmanInput");
+        if (input) input.value = t.name;
+        const list = document.getElementById("gmanList");
+        if (list) list.style.display = "none";
+        const sel = document.getElementById("gmanSelected");
+        if (sel) {
+          sel.style.display = "block";
+          sel.textContent = "✓ Wybrany manual: " + t.name;
+        }
+      }
+
+      function gmanClear() {
+        _gmanSelected = null;
+        const input = document.getElementById("gmanInput");
+        if (input) input.value = "";
+        const sel = document.getElementById("gmanSelected");
+        if (sel) sel.style.display = "none";
+      }
+
+      let _docTab = "upload";
+      function switchDocTab(tab) {
+        _docTab = tab;
+        document
+          .getElementById("docTabUpload")
+          .classList.toggle("active", tab === "upload");
+        document
+          .getElementById("docTabGlobal")
+          .classList.toggle("active", tab === "global");
+        document.getElementById("docPanelUpload").style.display =
+          tab === "upload" ? "block" : "none";
+        document.getElementById("docPanelGlobal").style.display =
+          tab === "global" ? "block" : "none";
+      }
+
+      function addDocToMachine() {
+        _docTab = "upload";
+        _gdtrSelected = null;
+        _gdtrResults = [];
+        openModal(
+          "Dodaj dokument do maszyny",
+          `<div style="display:flex;gap:0.5rem;margin-bottom:1rem;border-bottom:2px solid var(--border)">
+          <button id="docTabUpload" class="tab-btn active" onclick="switchDocTab('upload')" style="padding:0.4rem 0.9rem;font-size:0.88rem">📤 Wgraj plik</button>
+          <button id="docTabGlobal" class="tab-btn" onclick="switchDocTab('global')" style="padding:0.4rem 0.9rem;font-size:0.88rem">🔗 Przypisz globalny DTR</button>
+        </div>
+        <div id="docPanelUpload">
+          <div class="form-group">
+            <label>Plik *</label>
+            <div class="file-upload-area">
+              <input type="file" id="fFile" accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="previewFile(this)" />
+              <span>📄 Kliknij lub przeciągnij plik (PDF, DOC, XLS…)</span>
+              <div class="upload-preview" id="uploadPreview" style="display:none"></div>
+            </div>
+            <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadBar" style="width:0%"></div></div>
+          </div>` +
+            fld(
+              "fName",
+              "Nazwa dokumentu *",
+              "text",
+              "",
+              "np. DTR Silnika",
+              true,
+            ) +
+            fld("fDesc", "Opis", "text", "", "opcjonalnie") +
+            `</div>
+        <div id="docPanelGlobal" style="display:none">
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">Wyszukaj istniejący globalny dokument DTR i przypisz go do tej maszyny.</p>
+          <div class="form-group">
+            <label>Wyszukaj DTR</label>
+            <div class="autocomplete-wrap">
+              <input type="text" id="gdtrInput" placeholder="np. Handtmann VF 630 – lista błędów…" autocomplete="off"
+                oninput="gdtrSearch(this.value)" onfocus="gdtrSearch(this.value)" />
+              <div class="autocomplete-list" id="gdtrList" style="display:none"></div>
+            </div>
+            <div id="gdtrSelected" style="display:none;margin-top:0.4rem;font-size:0.82rem;color:#93c5fd"></div>
+          </div>
+        </div>`,
+          async () => {
+            if (_docTab === "upload") {
+              const file = document.getElementById("fFile").files[0];
+              const name = document.getElementById("fName").value.trim();
+              if (!file) {
+                alert("Wybierz plik");
+                return;
+              }
+              if (!name) {
+                alert("Nazwa jest wymagana");
+                return;
+              }
+              const btn = document.getElementById("modalConfirm");
+              btn.disabled = true;
+              btn.textContent = "Wysyłam…";
+              showProgress(20);
+              try {
+                const r = await uploadDocument(file);
+                showProgress(80);
+                await apiJSON(`/api/machines/${machineId}/docs`, "POST", {
+                  name,
+                  url: r.url,
+                  description:
+                    document.getElementById("fDesc").value.trim() || null,
+                });
+                showProgress(100);
+                closeModal();
+                await loadMachine();
+              } catch (e) {
+                alert(e.message);
+              } finally {
+                btn.disabled = false;
+                btn.textContent = "Wyślij";
+                hideProgress();
+              }
+            } else {
+              if (!_gdtrSelected) {
+                alert("Wybierz globalny DTR z listy");
+                return;
+              }
+              try {
+                await apiJSON(
+                  `/api/machine-document-types/${_gdtrSelected.id}/assign`,
+                  "POST",
+                  { machineIds: [parseInt(machineId)] },
+                );
+                closeModal();
+                await loadMachine();
+              } catch (e) {
+                alert(e.message);
+              }
+            }
+          },
+        );
+      }
+
+      function addDocToComponent(componentId) {
+        _docTab = "upload";
+        _gmanSelected = null;
+        _gmanResults = [];
+        openModal(
+          "Dodaj dokument do podzespołu",
+          `<div style="display:flex;gap:0.5rem;margin-bottom:1rem;border-bottom:2px solid var(--border)">
+          <button id="docTabUpload" class="tab-btn active" onclick="switchDocTab('upload')" style="padding:0.4rem 0.9rem;font-size:0.88rem">📤 Wgraj plik (lokalny)</button>
+          <button id="docTabGlobal" class="tab-btn" onclick="switchDocTab('global')" style="padding:0.4rem 0.9rem;font-size:0.88rem">🔗 Przypisz globalny manual</button>
+        </div>
+        <div id="docPanelUpload">
+          <div class="form-group">
+            <label>Plik *</label>
+            <div class="file-upload-area">
+              <input type="file" id="fFile" accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="previewFile(this)" />
+              <span>📄 Kliknij lub przeciągnij plik (PDF, DOC, XLS…)</span>
+              <div class="upload-preview" id="uploadPreview" style="display:none"></div>
+            </div>
+            <div class="upload-progress" id="uploadProgress"><div class="upload-progress-bar" id="uploadBar" style="width:0%"></div></div>
+          </div>` +
+            fld(
+              "fName",
+              "Nazwa dokumentu *",
+              "text",
+              "",
+              "np. DTR Falownika",
+              true,
+            ) +
+            fld("fDesc", "Opis", "text", "", "opcjonalnie") +
+            `</div>
+        <div id="docPanelGlobal" style="display:none">
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">Wyszukaj istniejący globalny manual i przypisz go do tego podzespołu bez nowego uploadu.</p>
+          <div class="form-group">
+            <label>Wyszukaj manual</label>
+            <div class="autocomplete-wrap">
+              <input type="text" id="gmanInput" placeholder="np. Instrukcja falownika Danfoss…" autocomplete="off"
+                oninput="gmanSearch(this.value)" onfocus="gmanSearch(this.value)" />
+              <div class="autocomplete-list" id="gmanList" style="display:none"></div>
+            </div>
+            <div id="gmanSelected" style="display:none;margin-top:0.4rem;font-size:0.82rem;color:#93c5fd"></div>
+          </div>
+        </div>`,
+          async () => {
+            if (_docTab === "upload") {
+              const file = document.getElementById("fFile").files[0];
+              const name = document.getElementById("fName").value.trim();
+              if (!file) {
+                alert("Wybierz plik");
+                return;
+              }
+              if (!name) {
+                alert("Nazwa jest wymagana");
+                return;
+              }
+              const btn = document.getElementById("modalConfirm");
+              btn.disabled = true;
+              btn.textContent = "Wysyłam…";
+              showProgress(20);
+              try {
+                const r = await uploadDocument(file);
+                showProgress(80);
+                await apiJSON(`/api/components/${componentId}/docs`, "POST", {
+                  name,
+                  url: r.url,
+                  description:
+                    document.getElementById("fDesc").value.trim() || null,
+                });
+                showProgress(100);
+                closeModal();
+                await loadMachine();
+              } catch (e) {
+                alert(e.message);
+              } finally {
+                btn.disabled = false;
+                btn.textContent = "Wyślij";
+                hideProgress();
+              }
+            } else {
+              if (!_gmanSelected) {
+                alert("Wybierz globalny manual z listy");
+                return;
+              }
+              try {
+                await apiJSON(
+                  `/api/global-component-manuals/${_gmanSelected.id}/assign`,
+                  "POST",
+                  { componentIds: [componentId] },
+                );
+                closeModal();
+                await loadMachine();
+              } catch (e) {
+                alert(e.message);
+              }
+            }
+          },
+          "Wyślij",
+        );
+      }
+
+      function editDoc(docId) {
+        const doc = machineData.documents.find((d) => d.id === docId);
+        if (!doc) return;
+        openModal(
+          "Edytuj dokument maszyny",
+          fld("fName", "Nazwa dokumentu *", "text", doc.name, "", true) +
+            fld("fDesc", "Opis", "text", doc.description || "", "opcjonalnie") +
+            fld("fUrl", "URL dokumentu *", "text", doc.url, "", true),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            const url = document.getElementById("fUrl").value.trim();
+            if (!name || !url) {
+              alert("Nazwa i URL są wymagane");
+              return;
+            }
+            try {
+              await apiJSON(`/api/machines/docs/${docId}`, "PATCH", {
+                name,
+                description:
+                  document.getElementById("fDesc").value.trim() || null,
+                url,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function editCompDoc(docId) {
+        const component = (machineData.components || []).find((c) =>
+          (c.documents || []).some((d) => d.id === docId),
+        );
+        const doc = component?.documents?.find((d) => d.id === docId);
+        if (!doc) return;
+        openModal(
+          "Edytuj dokument podzespołu",
+          fld("fName", "Nazwa dokumentu *", "text", doc.name, "", true) +
+            fld("fDesc", "Opis", "text", doc.description || "", "opcjonalnie") +
+            fld("fUrl", "URL dokumentu *", "text", doc.url, "", true),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            const url = document.getElementById("fUrl").value.trim();
+            if (!name || !url) {
+              alert("Nazwa i URL są wymagane");
+              return;
+            }
+            try {
+              await apiJSON(`/api/components/docs/${docId}`, "PATCH", {
+                name,
+                description:
+                  document.getElementById("fDesc").value.trim() || null,
+                url,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      async function deleteDoc(docId) {
+        if (!confirm("Usunąć dokument?")) return;
+        try {
+          await apiJSON(`/api/machines/docs/${docId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      async function deleteCompDoc(docId) {
+        if (!confirm("Usunąć dokument?")) return;
+        try {
+          await apiJSON(`/api/components/docs/${docId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      async function unassignGlobalManualFromComponent(
+        globalManualId,
+        componentId,
+      ) {
+        if (!confirm("Odpiąć globalny manual od podzespołu?")) return;
+        try {
+          await apiJSON(
+            `/api/global-component-manuals/${globalManualId}/assign/${componentId}`,
+            "DELETE",
+          );
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Components ────────────────────────────────────────────────────────
+      const CATEGORY_OPTIONS = [
+        ["MOTOR", "Silnik"],
+        ["INVERTER", "Falownik"],
+        ["PLC", "PLC"],
+        ["HMI", "HMI/Panel"],
+        ["SENSOR", "Czujnik"],
+        ["VALVE", "Zawór"],
+        ["PUMP", "Pompa"],
+        ["BEARING", "Łożysko"],
+        ["GEARBOX", "Przekładnia"],
+        ["RELAY", "Przekaźnik"],
+        ["CONTACTOR", "Stycznik"],
+        ["CIRCUIT_BREAKER", "Wyłącznik"],
+        ["CABLE", "Kabel"],
+        ["PRINTER", "Drukarka/Znakowarka"],
+        ["BELT", "Taśma/Pas/Łańcuch"],
+        ["ACTUATOR", "Siłownik"],
+        ["KNIFE", "Nóż/Ostrze"],
+        ["HEATER", "Grzałka"],
+        ["SAFETY", "Bezpieczeństwo"],
+        ["POWER_SUPPLY", "Zasilacz"],
+        ["ENCODER", "Enkoder"],
+        ["NOZZLE", "Dysza/Zraszacz"],
+        ["OTHER", "Inne"],
+      ];
+
+      let _acSelected = null;
+      let _acResults = [];
+      let _acDebounce = null;
+
+      async function acSearch(q) {
+        clearTimeout(_acDebounce);
+        _acDebounce = setTimeout(async () => {
+          const list = document.getElementById("acList");
+          if (!list) return;
+          if (!q.trim()) {
+            list.style.display = "none";
+            return;
+          }
+          try {
+            const results = await api(
+              `/api/component-types?q=${encodeURIComponent(q)}`,
+            );
+            _acResults = results;
+            const exactMatch = results.find(
+              (t) => t.name.toLowerCase() === q.trim().toLowerCase(),
+            );
+            const items = results.map((t, i) => {
+              const sub = [t.manufacturer, t.model].filter(Boolean).join(" · ");
+              return `<div class="autocomplete-item" onclick="acPick(${i})">
+              <div>${escHtml(t.name)}</div>
+              ${sub ? `<div class="ac-sub">${escHtml(sub)} · użyto: ${t._count?.components ?? 0}x</div>` : ""}
+            </div>`;
+            });
+            if (!exactMatch) {
+              items.push(
+                `<div class="autocomplete-item new-type" onclick="acPickNew('${escAttr(q.trim())}')">+ Utwórz nowy typ: „${escHtml(q.trim())}"</div>`,
+              );
+            }
+            list.innerHTML = items.join("");
+            list.style.display = items.length ? "block" : "none";
+          } catch {
+            list.style.display = "none";
+          }
+        }, 200);
+      }
+
+      function acInputBlur() {
+        setTimeout(() => {
+          const list = document.getElementById("acList");
+          if (list) list.style.display = "none";
+          if (_acSelected) return;
+          const input = document.getElementById("acInput");
+          if (!input || !input.value.trim()) return;
+          const exact = _acResults.find(
+            (t) => t.name.toLowerCase() === input.value.trim().toLowerCase(),
+          );
+          if (exact) acPick(_acResults.indexOf(exact));
+        }, 200);
+      }
+
+      function acPick(index) {
+        const t = _acResults[index];
+        if (!t) return;
+        _acSelected = t;
+        const input = document.getElementById("acInput");
+        if (input) input.value = t.name;
+        const list = document.getElementById("acList");
+        if (list) list.style.display = "none";
+        document.getElementById("acSelected").style.display = "block";
+        document.getElementById("acSelectedName").textContent = t.name;
+        const fManuf = document.getElementById("fManuf");
+        const fModel = document.getElementById("fModel");
+        const fCat = document.getElementById("fCat");
+        if (fManuf && t.manufacturer != null) fManuf.value = t.manufacturer;
+        if (fModel && t.model != null) fModel.value = t.model;
+        if (fCat && t.category) fCat.value = t.category;
+      }
+
+      function acPickNew(name) {
+        _acSelected = {
+          id: null,
+          name: name || document.getElementById("acInput")?.value.trim(),
+          isNew: true,
+        };
+        const list = document.getElementById("acList");
+        if (list) list.style.display = "none";
+        document.getElementById("acSelected").style.display = "block";
+        document.getElementById("acSelectedName").textContent =
+          _acSelected.name + " (nowy typ)";
+      }
+
+      function acClear() {
+        _acSelected = null;
+        const input = document.getElementById("acInput");
+        if (input) input.value = "";
+        const sel = document.getElementById("acSelected");
+        if (sel) sel.style.display = "none";
+      }
+
+      function acFieldHTML() {
+        return `
+        <div class="form-group">
+          <label>Typ podzespołu <span style="color:var(--text-muted);font-weight:400;font-size:0.78rem">(opcjonalnie)</span></label>
+          <div class="autocomplete-wrap">
+            <input type="text" id="acInput" placeholder="np. Falownik Danfoss VLT 2800…" autocomplete="off"
+              oninput="acSearch(this.value)" onfocus="acSearch(this.value)" onblur="acInputBlur()" />
+            <div class="autocomplete-list" id="acList" style="display:none"></div>
+          </div>
+          <div id="acSelected" style="display:none; margin-top:0.4rem; font-size:0.82rem; color:#93c5fd">
+            ✓ Wybrany typ: <strong id="acSelectedName"></strong>
+            <button onclick="acClear()" style="background:none;border:none;color:var(--danger);cursor:pointer;margin-left:0.5rem;font-size:0.8rem">✕ wyczyść</button>
+          </div>
+        </div>`;
+      }
+
+      function addComponent() {
+        _acSelected = null;
+        _acResults = [];
+
+        let _addMode = "new";
+        let _cloneCompResults = [];
+        let _cloneCompSelected = null;
+        let _cloneCompDebounce = null;
+
+        const tabsHTML = `
+        <div style="display:flex;gap:0;margin-bottom:1rem;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;flex-shrink:0">
+          <button id="addTabNew" type="button" onclick="window._switchAddMode('new')"
+            style="flex:1;padding:0.5rem;background:var(--accent);color:#fff;border:none;cursor:pointer;font-size:0.88rem;font-weight:600;transition:background 0.15s">
+            ✏️ Nowy
+          </button>
+          <button id="addTabClone" type="button" onclick="window._switchAddMode('clone')"
+            style="flex:1;padding:0.5rem;background:var(--surface2);color:var(--text-muted);border:none;cursor:pointer;font-size:0.88rem;transition:background 0.15s">
+            📋 Skopiuj istniejący
+          </button>
+        </div>`;
+
+        const newFormHTML = `
+        <div id="addModeNew">
+          ${acFieldHTML()}
+          ${selFld("fCat", "Kategoria", CATEGORY_OPTIONS, "MOTOR")}
+          ${fld("fName", "Nazwa *", "text", "", "np. Silnik napędu głównego", true)}
+          ${fld("fManuf", "Producent", "text", "", "np. Siemens")}
+          ${fld("fModel", "Model", "text", "", "np. 1LE1001")}
+          ${fld("fSerial", "Nr seryjny")}
+          ${fld("fDesc", "Opis", "text", "", "", false, true)}
+          ${fld("fNotes", "Notatki serwisowe", "text", "", "", false, true)}
+        </div>`;
+
+        const cloneFormHTML = `
+        <div id="addModeClone" style="display:none">
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
+            Wyszukaj podzespół z dowolnej maszyny – skopiujemy wszystko 1:1 (parametry, dokumenty, zdjęcia, manuale).
+          </p>
+          <div class="form-group">
+            <label>Szukaj podzespołu</label>
+            <input id="cloneCompInput" type="text" placeholder="np. Silnik, Falownik Danfoss…" autocomplete="off"
+              oninput="window._cloneCompSearch(this.value)" />
+            <div id="cloneCompList" style="display:none;border:1px solid var(--border);border-radius:var(--radius);margin-top:0.25rem;max-height:220px;overflow:auto;background:var(--surface2)"></div>
+          </div>
+          <div id="cloneCompSelected" style="display:none;padding:0.6rem 0.75rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);font-size:0.85rem;margin-top:0.25rem"></div>
+        </div>`;
+
+        openModal(
+          "Dodaj podzespół",
+          tabsHTML + newFormHTML + cloneFormHTML,
+          async () => {
+            if (_addMode === "new") {
+              const name = document.getElementById("fName").value.trim();
+              if (!name) {
+                alert("Nazwa jest wymagana");
+                return;
+              }
+              try {
+                let componentTypeId = null;
+                if (_acSelected?.isNew && _acSelected.name) {
+                  const newType = await apiJSON(
+                    "/api/component-types",
+                    "POST",
+                    {
+                      name: _acSelected.name,
+                      category: document.getElementById("fCat").value,
+                      manufacturer:
+                        document.getElementById("fManuf").value.trim() || null,
+                      model:
+                        document.getElementById("fModel").value.trim() || null,
+                    },
+                  );
+                  componentTypeId = newType.id;
+                } else if (_acSelected?.id) {
+                  componentTypeId = _acSelected.id;
+                }
+                await apiJSON(`/api/machines/${machineId}/components`, "POST", {
+                  name,
+                  category: document.getElementById("fCat").value,
+                  manufacturer:
+                    document.getElementById("fManuf").value.trim() || null,
+                  model: document.getElementById("fModel").value.trim() || null,
+                  serialNumber:
+                    document.getElementById("fSerial").value.trim() || null,
+                  description:
+                    document.getElementById("fDesc").value.trim() || null,
+                  notes: document.getElementById("fNotes").value.trim() || null,
+                  componentTypeId,
+                });
+                closeModal();
+                await loadMachine();
+              } catch (e) {
+                alert(e.message);
+              }
+            } else {
+              if (!_cloneCompSelected) {
+                alert("Wybierz podzespół do skopiowania");
+                return;
+              }
+              try {
+                const result = await apiJSON(
+                  `/api/components/${_cloneCompSelected.id}/clone-to-machines`,
+                  "POST",
+                  { machineIds: [parseInt(machineId)] },
+                );
+                closeModal();
+                await loadMachine();
+                if (result.skippedCount > 0) {
+                  alert(
+                    `Pominięto ${result.skippedCount} – podzespół o tej nazwie i typie już istnieje na tej maszynie.`,
+                  );
+                }
+              } catch (e) {
+                alert(e.message);
+              }
+            }
+          },
+        );
+
+        window._switchAddMode = function (mode) {
+          _addMode = mode;
+          document.getElementById("addModeNew").style.display =
+            mode === "new" ? "" : "none";
+          document.getElementById("addModeClone").style.display =
+            mode === "clone" ? "" : "none";
+          document.getElementById("addTabNew").style.background =
+            mode === "new" ? "var(--accent)" : "var(--surface2)";
+          document.getElementById("addTabNew").style.color =
+            mode === "new" ? "#fff" : "var(--text-muted)";
+          document.getElementById("addTabClone").style.background =
+            mode === "clone" ? "var(--accent)" : "var(--surface2)";
+          document.getElementById("addTabClone").style.color =
+            mode === "clone" ? "#fff" : "var(--text-muted)";
+        };
+
+        window._cloneCompSearch = function (q) {
+          clearTimeout(_cloneCompDebounce);
+          const list = document.getElementById("cloneCompList");
+          if (!q || q.trim().length < 2) {
+            if (list) list.style.display = "none";
+            return;
+          }
+          _cloneCompDebounce = setTimeout(async () => {
+            try {
+              const results = await api(
+                `/api/components/search?q=${encodeURIComponent(q.trim())}&excludeMachineId=${machineId}`,
+              );
+              _cloneCompResults = results;
+              if (!list) return;
+              if (!results.length) {
+                list.innerHTML =
+                  '<div style="padding:0.6rem;font-size:0.84rem;color:var(--text-muted)">Brak wyników</div>';
+                list.style.display = "block";
+                return;
+              }
+              list.innerHTML = results
+                .map((c, i) => {
+                  const sub = [c.manufacturer, c.model]
+                    .filter(Boolean)
+                    .join(" · ");
+                  const machine = c.machine?.name || "?";
+                  return `<div class="autocomplete-item" onclick="window._cloneCompPick(${i})">
+                <div>${escHtml(c.name)}</div>
+                <div class="ac-sub">${sub ? escHtml(sub) + " · " : ""}📍 ${escHtml(machine)}</div>
+              </div>`;
+                })
+                .join("");
+              list.style.display = "block";
+            } catch {
+              if (list) list.style.display = "none";
+            }
+          }, 250);
+        };
+
+        window._cloneCompPick = function (index) {
+          const c = _cloneCompResults[index];
+          if (!c) return;
+          _cloneCompSelected = c;
+          const list = document.getElementById("cloneCompList");
+          if (list) list.style.display = "none";
+          const sel = document.getElementById("cloneCompSelected");
+          if (sel) {
+            const sub = [c.manufacturer, c.model].filter(Boolean).join(" · ");
+            sel.style.display = "block";
+            sel.innerHTML = `
+            ✓ <strong>${escHtml(c.name)}</strong>${sub ? " · " + escHtml(sub) : ""}
+            <br><span style="color:var(--text-muted);font-size:0.8rem">📍 ${escHtml(c.machine?.name || "")}</span>
+            <button onclick="window._cloneCompClear()" style="background:none;border:none;color:var(--danger);cursor:pointer;margin-left:0.5rem;font-size:0.8rem">✕ wyczyść</button>`;
+          }
+        };
+
+        window._cloneCompClear = function () {
+          _cloneCompSelected = null;
+          const sel = document.getElementById("cloneCompSelected");
+          if (sel) sel.style.display = "none";
+          const inp = document.getElementById("cloneCompInput");
+          if (inp) inp.value = "";
+        };
+      }
+
+      function editComponent(compId) {
+        const c = machineData.components.find((x) => x.id === compId);
+        if (!c) return;
+        _acSelected = c.componentType
+          ? { id: c.componentType.id, name: c.componentType.name }
+          : null;
+        _acResults = [];
+        openModal(
+          "Edytuj podzespół",
+          acFieldHTML() +
+            selFld("fCat", "Kategoria", CATEGORY_OPTIONS, c.category) +
+            fld("fName", "Nazwa *", "text", c.name, "", true) +
+            fld("fManuf", "Producent", "text", c.manufacturer || "") +
+            fld("fModel", "Model", "text", c.model || "") +
+            fld("fSerial", "Nr seryjny", "text", c.serialNumber || "") +
+            fld("fDesc", "Opis", "text", c.description || "", "", false, true) +
+            fld(
+              "fNotes",
+              "Notatki serwisowe",
+              "text",
+              c.notes || "",
+              "",
+              false,
+              true,
+            ),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            if (!name) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              let componentTypeId = null;
+              if (_acSelected?.isNew && _acSelected.name) {
+                const newType = await apiJSON("/api/component-types", "POST", {
+                  name: _acSelected.name,
+                  category: document.getElementById("fCat").value,
+                  manufacturer:
+                    document.getElementById("fManuf").value.trim() || null,
+                  model: document.getElementById("fModel").value.trim() || null,
+                });
+                componentTypeId = newType.id;
+              } else if (_acSelected?.id) {
+                componentTypeId = _acSelected.id;
+              }
+              await apiJSON(`/api/components/${compId}`, "PATCH", {
+                name,
+                category: document.getElementById("fCat").value,
+                manufacturer:
+                  document.getElementById("fManuf").value.trim() || null,
+                model: document.getElementById("fModel").value.trim() || null,
+                serialNumber:
+                  document.getElementById("fSerial").value.trim() || null,
+                description:
+                  document.getElementById("fDesc").value.trim() || null,
+                notes: document.getElementById("fNotes").value.trim() || null,
+                componentTypeId,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+        if (c.componentType) {
+          const input = document.getElementById("acInput");
+          const selDiv = document.getElementById("acSelected");
+          const selName = document.getElementById("acSelectedName");
+          if (input) input.value = c.componentType.name;
+          if (selDiv) selDiv.style.display = "block";
+          if (selName) selName.textContent = c.componentType.name;
+        }
+      }
+
+      async function deleteComponent(compId, name) {
+        if (
+          !confirm(`Usunąć podzespół "${name}" wraz z parametrami i zdjęciami?`)
+        )
+          return;
+        try {
+          await apiJSON(`/api/components/${compId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      async function cloneComponentToMachines(compId) {
+        const c = machineData.components.find((x) => x.id === compId);
+        if (!c) return;
+        try {
+          _cloneSelectedMachineIds = new Set();
+
+          openModal(
+            `Przypisz podzespół „${escHtml(c.name)}"`,
+            `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
+            Wyszukaj maszyny docelowe. Skopiujemy pełne dane podzespołu (łącznie z parametrami, dokumentami i zdjęciami).
+          </p>
+          <div class="form-group" style="margin-bottom:0.6rem">
+            <label for="cloneSearchInput">Szukaj maszyny</label>
+            <input id="cloneSearchInput" type="text" placeholder="Szukaj maszyny…" autocomplete="off"
+              oninput="cloneSearchMachines(this.value)" />
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem">
+            <button class="btn btn-edit btn-sm" type="button" onclick="toggleCloneSelection(true)">Zaznacz wszystkie</button>
+            <button class="btn btn-edit btn-sm" type="button" onclick="toggleCloneSelection(false)">Wyczyść</button>
+          </div>
+          <div id="cloneSelectionSummary" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.5rem">Zaznaczono: 0</div>
+          <div id="cloneMachineList" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:0.5rem;padding:0.5rem">
+            <div style="font-size:0.84rem;color:var(--text-muted);padding:0.2rem 0.1rem">Wpisz co najmniej 2 znaki, aby wyszukać maszyny.</div>
+          </div>`,
+            async () => {
+              const ids = [..._cloneSelectedMachineIds];
+              if (!ids.length) {
+                alert("Wybierz co najmniej jedną maszynę docelową");
+                return;
+              }
+              try {
+                const result = await apiJSON(
+                  `/api/components/${compId}/clone-to-machines`,
+                  "POST",
+                  { machineIds: ids },
+                );
+                closeModal();
+                await loadMachine();
+                alert(
+                  `Utworzono: ${result.createdCount}, pominięto: ${result.skippedCount}`,
+                );
+              } catch (e) {
+                alert(e.message);
+              }
+            },
+            "Przypisz",
+          );
+        } catch (e) {
+          alert(e.message || "Nie można pobrać listy maszyn");
+        }
+      }
+
+      function renderCloneMachineSearchResults(results) {
+        const list = document.getElementById("cloneMachineList");
+        if (!list) return;
+        const targetResults = (results || []).filter(
+          (m) => Number(m.id) !== Number(machineId),
+        );
+        if (!targetResults.length) {
+          list.innerHTML =
+            '<div style="font-size:0.84rem;color:var(--text-muted);padding:0.2rem 0.1rem">Brak wyników.</div>';
+          updateCloneSelectionSummary();
+          return;
+        }
+        list.innerHTML = targetResults
+          .map((m) => {
+            const place = [m.line?.hall?.name, m.line?.name]
+              .filter(Boolean)
+              .join(" › ");
+            const subtitle = place ? `${place} › ${m.name}` : m.name;
+            const checked = _cloneSelectedMachineIds.has(Number(m.id))
+              ? "checked"
+              : "";
+            const machineIdValue = Number(m.id);
+            return `<label style="display:flex;gap:0.5rem;align-items:flex-start;padding:0.25rem 0;border-bottom:1px solid var(--border)">
+          <input type="checkbox" class="clone-machine-cb" data-machine-id="${machineIdValue}" value="${machineIdValue}" ${checked} />
+          <span style="font-size:0.84rem">${escHtml(subtitle)}</span>
+        </label>`;
+          })
+          .join("");
+        document.querySelectorAll(".clone-machine-cb").forEach((cb) => {
+          cb.addEventListener("change", () =>
+            toggleCloneMachineSelection(cb.dataset.machineId, cb.checked),
+          );
+        });
+        updateCloneSelectionSummary();
+      }
+
+      function updateCloneSelectionSummary() {
+        const summary = document.getElementById("cloneSelectionSummary");
+        if (!summary) return;
+        summary.textContent = `Zaznaczono: ${_cloneSelectedMachineIds.size}`;
+      }
+
+      function toggleCloneMachineSelection(machineIdValue, isChecked) {
+        const id = parseInt(machineIdValue, 10);
+        if (Number.isNaN(id)) return;
+        if (isChecked) _cloneSelectedMachineIds.add(id);
+        else _cloneSelectedMachineIds.delete(id);
+        updateCloneSelectionSummary();
+      }
+
+      function cloneSearchMachines(query) {
+        clearTimeout(_cloneSearchDebounce);
+        _cloneSearchDebounce = setTimeout(async () => {
+          const list = document.getElementById("cloneMachineList");
+          if (!list) return;
+          const q = String(query || "").trim();
+          if (q.length < 2) {
+            list.innerHTML =
+              '<div style="font-size:0.84rem;color:var(--text-muted);padding:0.2rem 0.1rem">Wpisz co najmniej 2 znaki, aby wyszukać maszyny.</div>';
+            return;
+          }
+          list.innerHTML =
+            '<div style="font-size:0.84rem;color:var(--text-muted);padding:0.2rem 0.1rem">Szukam…</div>';
+          try {
+            const results = await api(
+              `/api/machines/search?q=${encodeURIComponent(q)}`,
+            );
+            renderCloneMachineSearchResults(results);
+          } catch (e) {
+            list.innerHTML = `<div style="font-size:0.84rem;color:var(--danger);padding:0.2rem 0.1rem">Błąd: ${escHtml(e.message || "Nie można pobrać wyników")}</div>`;
+          }
+        }, 300);
+      }
+
+      function toggleCloneSelection(selectAll) {
+        document.querySelectorAll(".clone-machine-cb").forEach((cb) => {
+          const id = parseInt(cb.value, 10);
+          if (Number.isNaN(id)) return;
+          if (selectAll) _cloneSelectedMachineIds.add(id);
+          else _cloneSelectedMachineIds.delete(id);
+          cb.checked = !!selectAll;
+        });
+        updateCloneSelectionSummary();
+      }
+
+      function addParam(componentId) {
+        openModal(
+          "Dodaj parametr",
+          fld(
+            "fName",
+            "Nazwa parametru *",
+            "text",
+            "",
+            "np. Moc, Obroty, Napięcie",
+            true,
+          ) +
+            fld("fValue", "Wartość *", "text", "", "np. 22, 1450, 400", true) +
+            fld("fUnit", "Jednostka", "text", "", "np. kW, obr/min, V") +
+            fld("fSortOrder", "Kolejność", "number", "0", "np. 10, 20, 30") +
+            `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:-0.25rem">Niższa wartość kolejności = wyżej na liście.</p>`,
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            const value = document.getElementById("fValue").value.trim();
+            if (!name || !value) {
+              alert("Nazwa i wartość są wymagane");
+              return;
+            }
+            try {
+              await apiJSON(`/api/components/${componentId}/params`, "POST", {
+                name,
+                value,
+                unit: document.getElementById("fUnit").value.trim() || null,
+                sortOrder:
+                  parseInt(
+                    document.getElementById("fSortOrder").value || "0",
+                    10,
+                  ) || 0,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function editParam(paramId) {
+        let targetComponent = null;
+        for (const c of machineData.components || []) {
+          if ((c.parameters || []).some((p) => p.id === paramId)) {
+            targetComponent = c;
+            break;
+          }
+        }
+        const param = targetComponent?.parameters?.find(
+          (p) => p.id === paramId,
+        );
+        if (!param) return;
+
+        openModal(
+          "Edytuj parametr",
+          fld("fName", "Nazwa parametru *", "text", param.name, "", true) +
+            fld("fValue", "Wartość *", "text", param.value, "", true) +
+            fld(
+              "fUnit",
+              "Jednostka",
+              "text",
+              param.unit || "",
+              "np. kW, obr/min, V",
+            ) +
+            fld(
+              "fSortOrder",
+              "Kolejność",
+              "number",
+              String(param.sortOrder ?? 0),
+              "np. 10, 20, 30",
+            ) +
+            `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:-0.25rem">Niższa wartość kolejności = wyżej na liście.</p>`,
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            const value = document.getElementById("fValue").value.trim();
+            const sortOrder = parseInt(
+              document.getElementById("fSortOrder").value || "0",
+              10,
+            );
+            if (!name || !value) {
+              alert("Nazwa i wartość są wymagane");
+              return;
+            }
+            if (Number.isNaN(sortOrder)) {
+              alert("Kolejność musi być liczbą całkowitą");
+              return;
+            }
+            try {
+              await apiJSON(`/api/components/params/${paramId}`, "PATCH", {
+                name,
+                value,
+                unit: document.getElementById("fUnit").value.trim() || null,
+                sortOrder,
+              });
+              closeModal();
+              await loadMachine();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      async function deleteParam(paramId) {
+        if (!confirm("Usunąć parametr?")) return;
+        try {
+          await apiJSON(`/api/components/params/${paramId}`, "DELETE");
+          await loadMachine();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Lightbox (zdjęcia) + PDF overlay (iframe) ───────────────────────
+      let _lightboxUrl = "";
+      let _zoom = 1;
+      const LB_MAX_VW = 0.94;
+      const LB_MAX_VH = 0.78;
+
+      function openLightbox(url, caption) {
+        _lightboxUrl = url;
+        const isPdf =
+          url.toLowerCase().includes(".pdf") || url.includes("/raw/upload/");
+
+        history.pushState(
+          { overlay: isPdf ? "pdf" : "lightbox" },
+          "",
+          location.href,
+        );
+
+        fetch("/api/metrics", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+          },
+          body: JSON.stringify({
+            event: "lightbox_open",
+            data: {
+              type: isPdf ? "dokument" : "zdjecie",
+              caption: caption || "",
+              machineId,
+            },
+          }),
+        }).catch(() => {});
+
+        if (isPdf) {
+          const viewerUrl = `pdf-viewer.html?url=${encodeURIComponent(url)}&name=${encodeURIComponent(caption || "Dokument")}`;
+          document.getElementById("pdfFrame").src = viewerUrl;
+          document.getElementById("pdfOverlay").classList.add("open");
+          document.body.style.overflow = "hidden";
+        } else {
+          document.getElementById("lightboxCaption").textContent =
+            caption || "";
+          document.getElementById("lightboxImg").src = url;
+          document.getElementById("lightbox").className = "open mode-img";
+          lbZoomReset();
+          document.body.style.overflow = "hidden";
+        }
+      }
+
+      function closeLightbox() {
+        const img = document.getElementById("lightboxImg");
+        img.style.width = "";
+        img.style.height = "";
+        img.style.maxWidth = "";
+        img.style.maxHeight = "";
+        document.getElementById("lightbox").className = "";
+        img.src = "";
+        _lightboxUrl = "";
+        _zoom = 1;
+        document.body.style.overflow = "";
+      }
+
+      function closePdfOverlay() {
+        document.getElementById("pdfOverlay").classList.remove("open");
+        document.getElementById("pdfFrame").src = "";
+        document.body.style.overflow = "";
+        document.documentElement.style.overflow = "";
+      }
+
+      window.addEventListener("message", (e) => {
+        if (e.data === "pdf-viewer-close") closePdfOverlay();
+      });
+
+      function lbZoom(delta) {
+        _zoom = Math.min(5, Math.max(0.25, _zoom + delta));
+        _applyZoom();
+      }
+      function lbZoomReset() {
+        _zoom = 1;
+        _applyZoom();
+      }
+      function _applyZoom() {
+        const img = document.getElementById("lightboxImg");
+        if (_zoom === 1) {
+          img.style.width = "";
+          img.style.height = "";
+          img.style.maxWidth = LB_MAX_VW * 100 + "vw";
+          img.style.maxHeight = LB_MAX_VH * 100 + "vh";
+          document.getElementById("lightboxZoomVal").textContent = "Dopasuj";
+          return;
+        }
+        const naturalW = img.naturalWidth;
+        const naturalH = img.naturalHeight;
+        if (!naturalW || !naturalH) {
+          document.getElementById("lightboxZoomVal").textContent =
+            Math.round(_zoom * 100) + "%";
+          return;
+        }
+        const maxW = LB_MAX_VW * window.innerWidth;
+        const maxH = LB_MAX_VH * window.innerHeight;
+        const fitRatio = Math.min(1, maxW / naturalW, maxH / naturalH);
+        img.style.width = Math.round(naturalW * fitRatio * _zoom) + "px";
+        img.style.height = "auto";
+        img.style.maxWidth = "none";
+        img.style.maxHeight = "none";
+        document.getElementById("lightboxZoomVal").textContent =
+          Math.round(_zoom * 100) + "%";
+      }
+
+      document.getElementById("lightboxImgWrap").addEventListener(
+        "wheel",
+        (e) => {
+          if (
+            !document.getElementById("lightbox").classList.contains("mode-img")
+          )
+            return;
+          e.preventDefault();
+          lbZoom(e.deltaY < 0 ? 0.15 : -0.15);
+        },
+        { passive: false },
+      );
+
+      document.addEventListener("keydown", (e) => {
+        if (document.getElementById("pdfOverlay").classList.contains("open")) {
+          if (e.key === "Escape") closePdfOverlay();
+          return;
+        }
+        const lb = document.getElementById("lightbox");
+        if (!lb.className) return;
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "+" || e.key === "=") lbZoom(0.25);
+        if (e.key === "-") lbZoom(-0.25);
+        if (e.key === "0") lbZoomReset();
+      });
+
+      function escHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+      function escAttr(s) {
+        return String(s || "")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      if (token && user) loadMachine();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Logowanie – Utrzymanie Ruchu</title>
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const theme = saved || (prefersDark ? "dark" : "light");
+        if (theme === "light")
+          document.documentElement.setAttribute("data-theme", "light");
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div class="brand">
+        <span>🏭 UR</span>
+        <button
+          class="theme-toggle"
+          title="Zmień motyw"
+          onclick="
+            const html = document.documentElement;
+            const isLight = html.getAttribute('data-theme') === 'light';
+            if (isLight) {
+              html.removeAttribute('data-theme');
+              localStorage.setItem('theme', 'dark');
+            } else {
+              html.setAttribute('data-theme', 'light');
+              localStorage.setItem('theme', 'light');
+            }
+          "
+        >
+          <span class="icon-dark">🌙</span>
+          <span class="icon-light">☀️</span>
+        </button>
+      </div>
+      <div class="navbar-credit">Zaprojektował i stworzył Paweł Kaprian</div>
+      <div class="nav-user" id="navUser" style="display: none">
+        <span id="navEmail" style="font-size: 0.8rem"></span>
+        <span id="navBadge" class="badge"></span>
+        <a id="navAdmin" href="admin.html" style="display: none">Admin</a>
+        <a onclick="openChangePassword()" style="cursor: pointer"
+          >Zmień hasło</a
+        >
+        <a onclick="logout()" style="cursor: pointer">Wyloguj</a>
+      </div>
+    </nav>
+    <div class="container" style="padding-top: 3rem">
+      <div class="card">
+        <h1>Logowanie</h1>
+        <p class="subtitle">Zaloguj się do swojego konta</p>
+
+        <div id="alertError" class="alert alert-error"></div>
+        <div id="alertSuccess" class="alert alert-success"></div>
+
+        <div class="form-group">
+          <label for="email">E-mail</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="jan@example.com"
+            autocomplete="username"
+          />
+        </div>
+        <div class="form-group">
+          <label for="password">Hasło</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+          />
+        </div>
+        <button class="btn btn-primary" onclick="login()">Zaloguj się</button>
+        <div class="link-row">
+          <a href="forgot-password.html">Zapomniałem hasła</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") login();
+      });
+
+      function showError(msg) {
+        const el = document.getElementById("alertError");
+        el.textContent = msg;
+        el.classList.add("show");
+        document.getElementById("alertSuccess").classList.remove("show");
+      }
+      function showSuccess(msg) {
+        const el = document.getElementById("alertSuccess");
+        el.textContent = msg;
+        el.classList.add("show");
+        document.getElementById("alertError").classList.remove("show");
+      }
+
+      async function login() {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        if (!email || !password) {
+          showError("Wprowadź e-mail i hasło.");
+          return;
+        }
+        try {
+          const res = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd logowania.");
+            return;
+          }
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("user", JSON.stringify(data.user));
+          if (data.mustChangePassword) {
+            location.href = "change-password.html";
+          } else {
+            location.href = "halls.html";
+          }
+        } catch {
+          showError("Błąd połączenia z serwerem.");
+        }
+      }
+    </script>
+  </body>
+</html>

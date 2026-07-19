@@ -1,0 +1,3025 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel admina – Utrzymanie Ruchu</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .perms-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem 1rem;
+        margin: 0.75rem 0;
+      }
+      .perm-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+      .perm-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .perm-row label {
+        cursor: pointer;
+      }
+      .perms-card {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        margin-top: 0.5rem;
+      }
+      .perms-card h4 {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.5rem;
+      }
+      .tabs {
+        display: flex;
+        gap: 0.25rem;
+        border-bottom: 2px solid var(--border);
+        margin-bottom: 1.5rem;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+      }
+      .tab-btn {
+        padding: 0.6rem 1.1rem;
+        border: none;
+        background: none;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+        white-space: nowrap;
+      }
+      .tab-btn:hover {
+        color: var(--text);
+      }
+      .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        font-weight: 600;
+      }
+      .tab-panel {
+        display: none;
+      }
+      .tab-panel.active {
+        display: block;
+      }
+      .tab-group {
+        position: relative;
+        display: inline-flex;
+        align-items: flex-end;
+      }
+      .tab-group-btn {
+        padding: 0.6rem 1.1rem;
+        border: none;
+        background: none;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .tab-group-btn:hover {
+        color: var(--text);
+      }
+      .tab-group-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        font-weight: 600;
+      }
+      .tab-group-btn .arrow {
+        font-size: 0.65rem;
+        transition: transform 0.15s;
+      }
+      .tab-group.open .tab-group-btn .arrow {
+        transform: rotate(180deg);
+      }
+      .tab-dropdown {
+        display: none;
+        position: absolute;
+        top: calc(100% + 2px);
+        left: 0;
+        z-index: 200;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        min-width: 190px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+      .tab-group.open .tab-dropdown {
+        display: block;
+      }
+      .tab-dropdown-item {
+        display: block;
+        width: 100%;
+        padding: 0.65rem 1rem;
+        text-align: left;
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 0.88rem;
+        transition:
+          background 0.15s,
+          color 0.15s;
+        white-space: nowrap;
+      }
+      .tab-dropdown-item:hover {
+        background: var(--surface);
+        color: var(--text);
+      }
+      .tab-dropdown-item.active {
+        color: var(--accent);
+        font-weight: 600;
+        background: var(--surface);
+      }
+      .log-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: flex-end;
+        margin-bottom: 1rem;
+      }
+      .log-filters .form-group {
+        margin: 0;
+        min-width: 140px;
+      }
+      .log-filters label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+      .log-filters input,
+      .log-filters select {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.85rem;
+        height: auto;
+      }
+      .badge-action {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .badge-LOGIN {
+        background: #1e3a5f;
+        color: #7eb3f5;
+      }
+      .badge-ADD {
+        background: #1a3a2a;
+        color: #6fcf97;
+      }
+      .badge-EDIT {
+        background: #3a2e10;
+        color: #f2c94c;
+      }
+      .badge-DELETE {
+        background: #3a1a1a;
+        color: #eb5757;
+      }
+      .badge-VIEW {
+        background: #1a3538;
+        color: #4ecdc4;
+      }
+      .badge-SEARCH {
+        background: #2e1a3a;
+        color: #c497f5;
+      }
+      .badge-LOGOUT {
+        background: #252525;
+        color: #888888;
+      }
+      .badge-entity {
+        display: inline-block;
+        padding: 0.1rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        background: var(--surface2);
+        color: var(--text-muted);
+      }
+      .log-details {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        word-break: break-word;
+      }
+      .log-empty {
+        text-align: center;
+        padding: 2rem;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+      .export-wrap {
+        position: relative;
+      }
+      .export-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 100;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        min-width: 220px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+      .export-menu.open {
+        display: block;
+      }
+      .export-menu button {
+        display: block;
+        width: 100%;
+        padding: 0.6rem 1rem;
+        text-align: left;
+        background: none;
+        border: none;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 0.88rem;
+        transition: background 0.15s;
+      }
+      .export-menu button:hover {
+        background: var(--surface);
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      .stat-card {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        text-align: center;
+      }
+      .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .stat-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+      }
+      .tpl-param-table-wrap {
+        max-height: 48vh;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-top: 0.75rem;
+      }
+      .tpl-param-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+      .tpl-param-table th,
+      .tpl-param-table td {
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+        text-align: left;
+      }
+      .tpl-param-table tr:last-child td {
+        border-bottom: none;
+      }
+      .tpl-param-row {
+        cursor: pointer;
+      }
+      .tpl-param-row:hover {
+        background: var(--surface);
+      }
+      .tpl-param-empty {
+        padding: 0.9rem;
+        color: var(--text-muted);
+        text-align: center;
+        font-size: 0.85rem;
+      }
+      @media (max-width: 500px) {
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+        .perms-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="brand">
+        <a href="halls.html" style="text-decoration: none; color: inherit"
+          >🏭 UR</a
+        >
+        <button
+          class="theme-toggle"
+          title="Zmień motyw"
+          onclick="
+            const html = document.documentElement;
+            const isLight = html.getAttribute('data-theme') === 'light';
+            if (isLight) {
+              html.removeAttribute('data-theme');
+              localStorage.setItem('theme', 'dark');
+            } else {
+              html.setAttribute('data-theme', 'light');
+              localStorage.setItem('theme', 'light');
+            }
+          "
+        >
+          
+          <span class="icon-dark">🌙</span><span class="icon-light">☀️</span>
+        </button>
+      </div>
+      <div class="navbar-credit">Zaprojektował i stworzył Paweł Kaprian</div>
+      <div
+        class="nav-user"
+        id="navUser"
+        style="display: flex; align-items: center; gap: 0.75rem"
+      >
+        <span id="navEmail" style="font-size: 0.8rem"></span>
+        <a href="halls.html" style="font-size: 0.85rem">Baza maszyn</a>
+        <a onclick="logout()" style="cursor: pointer; font-size: 0.85rem"
+          >Wyloguj</a
+        >
+      </div>
+    </nav>
+
+    <div class="container wide">
+      <div
+        id="authError"
+        style="display: none; text-align: center; padding: 3rem"
+      >
+        <p style="color: var(--danger)">Brak dostępu. Wymagana rola ADMIN.</p>
+        <a
+          href="login.html"
+          class="btn btn-primary"
+          style="width: auto; display: inline-flex; margin-top: 1rem"
+          >Zaloguj się</a
+        >
+      </div>
+
+      <div id="panel" style="display: none">
+        <h2 style="margin-bottom: 1.5rem">Panel administratora</h2>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">-</div>
+            <div class="stat-label">Wszyscy użytkownicy</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statAdmins">-</div>
+            <div class="stat-label">Administratorzy</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statUsers">-</div>
+            <div class="stat-label">Zwykli użytkownicy</div>
+          </div>
+        </div>
+
+        <div id="alertError" class="alert alert-error"></div>
+        <div id="alertSuccess" class="alert alert-success"></div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('users')">
+            👥 Użytkownicy
+          </button>
+          <div class="tab-group" id="group-logi">
+            <button class="tab-group-btn" onclick="toggleGroup('group-logi')">
+              📋 Logi <span class="arrow">▾</span>
+            </button>
+            <div class="tab-dropdown">
+              <button
+                class="tab-dropdown-item"
+                id="dd-logs"
+                onclick="
+                  switchTab('logs');
+                  closeGroups();
+                "
+              >
+                📋 Dziennik zdarzeń
+              </button>
+              <button
+                class="tab-dropdown-item"
+                id="dd-applogs"
+                onclick="
+                  switchTab('applogs');
+                  closeGroups();
+                "
+              >
+                🔧 Logi techniczne
+              </button>
+            </div>
+          </div>
+          <div class="tab-group" id="group-dokumenty">
+            <button
+              class="tab-group-btn"
+              onclick="toggleGroup('group-dokumenty')"
+            >
+              📁 Dokumenty <span class="arrow">▾</span>
+            </button>
+            <div class="tab-dropdown">
+              <button
+                class="tab-dropdown-item"
+                id="dd-dtr"
+                onclick="
+                  switchTab('dtr');
+                  closeGroups();
+                "
+              >
+                📄 DTR Maszyn
+              </button>
+              <button
+                class="tab-dropdown-item"
+                id="dd-gmanuals"
+                onclick="
+                  switchTab('gmanuals');
+                  closeGroups();
+                "
+              >
+                📚 Manuale globalne
+              </button>
+            </div>
+          </div>
+          <div class="tab-group" id="group-zasoby">
+            <button class="tab-group-btn" onclick="toggleGroup('group-zasoby')">
+              📦 Zasoby <span class="arrow">▾</span>
+            </button>
+            <div class="tab-dropdown">
+              <button
+                class="tab-dropdown-item"
+                id="dd-equipment"
+                onclick="
+                  switchTab('equipment');
+                  closeGroups();
+                "
+              >
+                ⚙️ Urządzenia
+              </button>
+              <button
+                class="tab-dropdown-item"
+                id="dd-comptypes"
+                onclick="
+                  switchTab('comptypes');
+                  closeGroups();
+                "
+              >
+                🔩 Podzespoły
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-users" class="tab-panel active">
+          <div class="card" style="margin-top: 0">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+              "
+            >
+              <h3>Zmień moje hasło</h3>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.75rem;
+              "
+            >
+              <div class="form-group">
+                <label for="myCurrentPassword">Aktualne hasło</label
+                ><input
+                  type="password"
+                  id="myCurrentPassword"
+                  placeholder="••••••••"
+                  autocomplete="current-password"
+                />
+              </div>
+              <div class="form-group">
+                <label for="myNewPassword">Nowe hasło (min. 6 znaków)</label
+                ><input
+                  type="password"
+                  id="myNewPassword"
+                  placeholder="••••••••"
+                  minlength="6"
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+            <div style="margin-top: 0.75rem">
+              <button class="btn btn-primary" onclick="changeMyPassword()">
+                Zmień hasło
+              </button>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 1rem">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+              "
+            >
+              <h3>Dodaj użytkownika</h3>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.75rem;
+              "
+            >
+              <div class="form-group">
+                <label for="newUserEmail">Email</label
+                ><input
+                  type="email"
+                  id="newUserEmail"
+                  placeholder="user@espersen.com"
+                  required
+                  autocomplete="email"
+                />
+              </div>
+              <div class="form-group">
+                <label for="newUserRole">Rola</label
+                ><select id="newUserRole">
+                  <option value="USER">USER</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </div>
+              <div class="form-group" style="grid-column: 1/-1">
+                <label for="newUserName">Imię i nazwisko (opcjonalne)</label
+                ><input
+                  type="text"
+                  id="newUserName"
+                  placeholder="Jan Kowalski"
+                  autocomplete="name"
+                />
+              </div>
+              <div class="form-group" style="grid-column: 1/-1">
+                <label for="newUserPassword">Hasło (min. 6 znaków)</label
+                ><input
+                  type="password"
+                  id="newUserPassword"
+                  placeholder="••••••••"
+                  minlength="6"
+                  required
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+            <div style="margin-top: 0.75rem">
+              <button class="btn btn-primary" onclick="createUser()">
+                Dodaj
+              </button>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 1rem">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+              "
+            >
+              <h3>Użytkownicy</h3>
+              <button class="btn btn-ghost btn-sm" onclick="loadUsers()">
+                Odśwież
+              </button>
+            </div>
+            <div id="spinner" class="spinner show">Ładowanie...</div>
+            <div class="table-wrap">
+              <table id="usersTable" style="display: none">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Imię</th>
+                    <th>Rola</th>
+                    <th>Data rejestracji</th>
+                    <th>Akcje</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div
+            id="permissionsPanel"
+            style="display: none; margin-top: 1rem"
+          ></div>
+        </div>
+
+        <div id="tab-equipment" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                margin-bottom: 1rem;
+              "
+            >
+              <h3>Kategorie urządzeń</h3>
+              <button
+                class="btn btn-ghost btn-sm"
+                onclick="loadEquipmentAdmin()"
+              >
+                Odśwież
+              </button>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr 140px;
+                gap: 0.5rem;
+                align-items: end;
+              "
+            >
+              <div class="form-group" style="margin: 0">
+                <label for="eqCatName">Nazwa *</label
+                ><input type="text" id="eqCatName" placeholder="np. Silniki" />
+              </div>
+              <div class="form-group" style="margin: 0">
+                <label for="eqCatDesc">Opis</label
+                ><input
+                  type="text"
+                  id="eqCatDesc"
+                  placeholder="np. Silniki elektryczne"
+                />
+              </div>
+              <button
+                class="btn btn-add btn-sm"
+                onclick="addEquipmentCategory()"
+              >
+                + Kategoria
+              </button>
+            </div>
+            <div id="eqAdminSpinner" class="spinner show">Ładowanie...</div>
+            <div class="table-wrap">
+              <table id="eqCatTable" style="display: none; width: 100%">
+                <thead>
+                  <tr>
+                    <th>Kategoria</th>
+                    <th>Opis</th>
+                    <th style="width: 90px">Szablony</th>
+                    <th style="width: 90px">Urządzenia</th>
+                    <th style="width: 230px">Akcje</th>
+                  </tr>
+                </thead>
+                <tbody id="eqCatBody"></tbody>
+              </table>
+            </div>
+            <div
+              id="eqCatEmpty"
+              style="
+                display: none;
+                padding: 1rem;
+                color: var(--text-muted);
+                text-align: center;
+              "
+            >
+              Brak kategorii urządzeń.
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-logs" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <h3>
+                Dziennik zdarzeń
+                <span
+                  style="
+                    font-size: 0.78rem;
+                    color: var(--text-muted);
+                    font-weight: 400;
+                  "
+                  >(ostatnie 30 dni)</span
+                >
+              </h3>
+              <div
+                style="
+                  display: flex;
+                  gap: 0.5rem;
+                  flex-wrap: wrap;
+                  align-items: center;
+                "
+              >
+                <button class="btn btn-ghost btn-sm" onclick="loadLogs()">
+                  Odśwież
+                </button>
+                <div class="export-wrap">
+                  <button
+                    class="btn btn-edit btn-sm"
+                    onclick="toggleMenu('auditExportMenu')"
+                  >
+                    💾 Eksportuj ▾
+                  </button>
+                  <div class="export-menu" id="auditExportMenu">
+                    <button onclick="exportAudit('json')">📄 JSON</button>
+                    <button onclick="exportAudit('csv')">📊 CSV (Excel)</button>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="clearAllLogs()">
+                  🗑️ Wyczyść
+                </button>
+              </div>
+            </div>
+            <div class="log-filters">
+              <div class="form-group">
+                <label>Użytkownik</label
+                ><input
+                  type="text"
+                  id="filterUser"
+                  placeholder="email..."
+                  oninput="loadLogs()"
+                />
+              </div>
+              <div class="form-group">
+                <label>Akcja</label>
+                <select id="filterAction" onchange="loadLogs()">
+                  <option value="">Wszystkie</option>
+                  <option value="LOGIN">Logowanie</option>
+                  <option value="ADD">Dodanie</option>
+                  <option value="EDIT">Edycja</option>
+                  <option value="DELETE">Usunięcie</option>
+                  <option value="VIEW">Podgląd</option>
+                  <option value="SEARCH">Wyszukanie</option>
+                  <option value="LOGOUT">Wylogowanie</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Typ obiektu</label>
+                <select id="filterEntity" onchange="loadLogs()">
+                  <option value="">Wszystkie</option>
+                  <option value="USER">Użytkownik</option>
+                  <option value="MACHINE">Maszyna</option>
+                  <option value="COMPONENT">Podzespół</option>
+                  <option value="PHOTO">Zdjęcie</option>
+                  <option value="DOCUMENT">Dokument</option>
+                  <option value="CREDENTIALS">Hasła</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Data</label
+                ><input type="date" id="filterDate" onchange="loadLogs()" />
+              </div>
+              <div
+                class="form-group"
+                style="min-width: unset; align-self: flex-end"
+              >
+                <button
+                  class="btn btn-ghost btn-sm"
+                  onclick="clearLogFilters()"
+                >
+                  Wyczyść filtry
+                </button>
+              </div>
+            </div>
+            <div id="logsSpinner" class="spinner show">Ładowanie...</div>
+            <div class="table-wrap">
+              <table id="logsTable" style="display: none; width: 100%">
+                <thead>
+                  <tr>
+                    <th style="width: 140px">Data i godzina</th>
+                    <th>Użytkownik</th>
+                    <th style="width: 110px">Akcja</th>
+                    <th style="width: 110px">Obiekt</th>
+                    <th>Nazwa</th>
+                    <th>Szczegóły</th>
+                  </tr>
+                </thead>
+                <tbody id="logsBody"></tbody>
+              </table>
+              <div id="logsEmpty" class="log-empty" style="display: none">
+                Brak wpisów spełniających kryteria.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-applogs" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <h3>Logi techniczne aplikacji</h3>
+              <div
+                style="
+                  display: flex;
+                  gap: 0.5rem;
+                  flex-wrap: wrap;
+                  align-items: center;
+                "
+              >
+                <button class="btn btn-ghost btn-sm" onclick="loadAppLogs()">
+                  Odśwież
+                </button>
+                <div class="export-wrap">
+                  <button
+                    class="btn btn-edit btn-sm"
+                    onclick="toggleMenu('appExportMenu')"
+                  >
+                    💾 Eksportuj ▾
+                  </button>
+                  <div class="export-menu" id="appExportMenu">
+                    <button onclick="exportAppLogs('json')">📄 JSON</button>
+                    <button onclick="exportAppLogs('csv')">
+                      📊 CSV (Excel)
+                    </button>
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="clearAppLogs()">
+                  🗑️ Wyczyść
+                </button>
+              </div>
+            </div>
+            <div class="log-filters">
+              <div class="form-group">
+                <label>Poziom</label
+                ><select id="appFilterLevel" onchange="loadAppLogs()">
+                  <option value="">Wszystkie</option>
+                  <option value="ERROR">ERROR</option>
+                  <option value="WARN">WARN</option>
+                  <option value="INFO">INFO</option>
+                  <option value="HTTP">HTTP</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Data</label
+                ><input
+                  type="date"
+                  id="appFilterDate"
+                  onchange="loadAppLogs()"
+                />
+              </div>
+              <div
+                class="form-group"
+                style="min-width: unset; align-self: flex-end"
+              >
+                <button
+                  class="btn btn-ghost btn-sm"
+                  onclick="clearAppLogFilters()"
+                >
+                  Wyczyść filtry
+                </button>
+              </div>
+            </div>
+            <div
+              id="appLogStats"
+              style="
+                display: flex;
+                gap: 0.75rem;
+                flex-wrap: wrap;
+                margin-bottom: 1rem;
+              "
+            ></div>
+            <div id="appLogsSpinner" class="spinner show">Ładowanie...</div>
+            <div class="table-wrap">
+              <table id="appLogsTable" style="display: none; width: 100%">
+                <thead>
+                  <tr>
+                    <th style="width: 150px">Data i godzina</th>
+                    <th style="width: 80px">Poziom</th>
+                    <th>Komunikat</th>
+                    <th>Szczegóły (meta)</th>
+                  </tr>
+                </thead>
+                <tbody id="appLogsBody"></tbody>
+              </table>
+              <div id="appLogsEmpty" class="log-empty" style="display: none">
+                Brak wpisów spełniających kryteria.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-dtr" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <h3>Globalne dokumenty DTR maszyn</h3>
+              <button class="btn btn-add btn-sm" onclick="openAddDtrModal()">
+                + Nowy DTR
+              </button>
+            </div>
+            <div id="dtrSpinner" class="spinner show">Ładowanie...</div>
+            <div id="dtrList" style="display: none"></div>
+          </div>
+        </div>
+
+        <div id="tab-gmanuals" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <h3>Biblioteka manuali globalnych podzespołów</h3>
+              <button class="btn btn-add btn-sm" onclick="openAddGmanModal()">
+                + Nowy manual
+              </button>
+            </div>
+            <div id="gmanSpinner" class="spinner show">Ładowanie...</div>
+            <div id="gmanList" style="display: none"></div>
+          </div>
+        </div>
+
+        <div id="tab-comptypes" class="tab-panel">
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <h3>Typy podzespołów (szablony)</h3>
+              <div
+                style="
+                  display: flex;
+                  gap: 0.5rem;
+                  align-items: center;
+                  flex-wrap: wrap;
+                "
+              >
+                <input
+                  type="text"
+                  id="ctSearch"
+                  placeholder="Szukaj…"
+                  oninput="loadCompTypes()"
+                  style="
+                    padding: 0.35rem 0.65rem;
+                    font-size: 0.85rem;
+                    background: var(--surface2);
+                    border: 1px solid var(--border);
+                    border-radius: var(--radius);
+                    color: var(--text);
+                  "
+                />
+                <button class="btn btn-ghost btn-sm" onclick="loadCompTypes()">
+                  Odśwież
+                </button>
+              </div>
+            </div>
+            <div id="ctSpinner" class="spinner show">Ładowanie...</div>
+            <div class="table-wrap">
+              <table id="ctTable" style="display: none; width: 100%">
+                <thead>
+                  <tr>
+                    <th style="width: 50px">ID</th>
+                    <th>Nazwa</th>
+                    <th style="width: 110px">Kategoria</th>
+                    <th>Producent</th>
+                    <th>Model</th>
+                    <th style="width: 70px; text-align: center">Użyto</th>
+                    <th style="width: 160px">Akcje</th>
+                  </tr>
+                </thead>
+                <tbody id="ctBody"></tbody>
+              </table>
+              <div
+                id="ctEmpty"
+                style="
+                  display: none;
+                  padding: 2rem;
+                  text-align: center;
+                  color: var(--text-muted);
+                "
+              >
+                Brak typów podzespołów.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Miesięczne przypomnienie o zapisie logów ─── -->
+    <div
+      id="logReminderOverlay"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.75);
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      <div
+        style="
+          background: var(--surface2);
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          padding: 2rem;
+          max-width: 420px;
+          width: 90%;
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        "
+      >
+        <div style="font-size: 2rem; text-align: center; margin-bottom: 0.5rem">
+          📋
+        </div>
+        <h2 style="margin: 0 0 0.5rem; text-align: center; font-size: 1.15rem">
+          Czas zapisać logi!
+        </h2>
+        <p
+          style="
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 1.5rem;
+          "
+        >
+          To miesięczne przypomnienie. Zanim potwierdzisz, upewnij się, że oba
+          pliki są pobrane.
+        </p>
+        <button
+          id="reminderDownloadBtn"
+          onclick="downloadLogsForReminder()"
+          class="btn btn-ghost"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          Pobierz logi (JSON)
+        </button>
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+          "
+        >
+          <input
+            type="checkbox"
+            id="reminderCb1"
+            onchange="updateReminderBtn()"
+            style="
+              width: 18px;
+              height: 18px;
+              cursor: pointer;
+              accent-color: var(--accent);
+            "
+          />
+          <span style="font-size: 0.9rem"
+            >Zapisałem <strong>Dziennik zdarzeń</strong> (CSV / JSON)</span
+          >
+        </label>
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            cursor: pointer;
+          "
+        >
+          <input
+            type="checkbox"
+            id="reminderCb2"
+            onchange="updateReminderBtn()"
+            style="
+              width: 18px;
+              height: 18px;
+              cursor: pointer;
+              accent-color: var(--accent);
+            "
+          />
+          <span style="font-size: 0.9rem"
+            >Zapisałem <strong>Logi techniczne</strong> (CSV / JSON)</span
+          >
+        </label>
+        <button
+          id="reminderConfirmBtn"
+          onclick="confirmLogReminder()"
+          disabled
+          class="btn btn-add"
+          style="
+            width: 100%;
+            opacity: 0.4;
+            cursor: not-allowed;
+            transition: opacity 0.2s;
+          "
+        >
+          Potwierdzam – oba pliki zapisane
+        </button>
+        <p
+          style="
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin: 0.75rem 0 0;
+          "
+        >
+          Po potwierdzeniu przypomnienie wróci w następnym miesiącu.
+        </p>
+      </div>
+    </div>
+
+    <script src="prevent-swipe-back.js"></script>
+    <script src="logReminderUtils.js"></script>
+    <script>
+      const token = localStorage.getItem("token");
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+
+      if (!token || !user || user.role !== "ADMIN") {
+        document.getElementById("authError").style.display = "block";
+      } else {
+        document.getElementById("panel").style.display = "block";
+        document.getElementById("navEmail").textContent = user.email;
+        init();
+      }
+
+      function clearSessionData() {
+        const theme = localStorage.getItem("theme");
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (theme !== null) localStorage.setItem("theme", theme);
+      }
+      async function logout() {
+        try {
+          await fetch("/api/logout", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+        } catch {}
+        clearSessionData();
+        location.href = "login.html";
+      }
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+            ...(opts.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          clearSessionData();
+          location.replace("login.html?reason=expired");
+          throw new Error("Sesja wygasła");
+        }
+        return res;
+      }
+      function showError(msg) {
+        const el = document.getElementById("alertError");
+        el.textContent = msg;
+        el.classList.add("show");
+        document.getElementById("alertSuccess").classList.remove("show");
+      }
+      function showSuccess(msg) {
+        const el = document.getElementById("alertSuccess");
+        el.textContent = msg;
+        el.classList.add("show");
+        document.getElementById("alertError").classList.remove("show");
+      }
+      function escHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function escAttr(str) {
+        return String(str || "")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function init() {
+        await Promise.all([loadStats(), loadUsers()]);
+        checkMonthlyLogReminder();
+      }
+
+      // ─── Miesięczne przypomnienie o zapisie logów ─────────────────────────────
+      function getMonthlyLogReminderStorageKey(date) {
+        const adminIdentifier = user?.id || user?.email || "";
+        if (window.logReminderUtils.getMonthlyLogsConfirmationStorageKey) {
+          return window.logReminderUtils.getMonthlyLogsConfirmationStorageKey(
+            date,
+            adminIdentifier,
+          );
+        }
+        return window.logReminderUtils.getMonthlyLogsConfirmationKey(date);
+      }
+      function checkMonthlyLogReminder() {
+        const now = new Date();
+        const key = getMonthlyLogReminderStorageKey(now);
+        const legacyKey = window.logReminderUtils.getMonthlyLogsConfirmationKey(now);
+        const hasScopedConfirmation = Boolean(localStorage.getItem(key));
+        const hasLegacyConfirmation = Boolean(localStorage.getItem(legacyKey));
+        if (!hasScopedConfirmation && hasLegacyConfirmation) {
+          localStorage.setItem(key, "1");
+        }
+        const isConfirmedThisMonth = hasScopedConfirmation || hasLegacyConfirmation;
+        if (
+          !window.logReminderUtils.shouldShowMonthlyLogReminder(
+            now,
+            isConfirmedThisMonth
+          )
+        )
+          return;
+        document.getElementById("reminderCb1").checked = false;
+        document.getElementById("reminderCb2").checked = false;
+        updateReminderBtn();
+        document.getElementById("logReminderOverlay").style.display = "flex";
+      }
+      async function downloadLogsForReminder() {
+        const btn = document.getElementById("reminderDownloadBtn");
+        const prevLabel = btn.textContent;
+        btn.disabled = true;
+        btn.style.opacity = "0.7";
+        btn.textContent = "Pobieranie…";
+        try {
+          const [auditRes, appRes] = await Promise.all([
+            apiFetch("/api/logs?limit=200"),
+            apiFetch("/api/applogs?limit=500"),
+          ]);
+          const [auditData, appData] = await Promise.all([
+            auditRes.json(),
+            appRes.json(),
+          ]);
+          if (!auditRes.ok) {
+            showError(auditData.error || "Nie można pobrać dziennika");
+            return;
+          }
+          if (!appRes.ok) {
+            showError(appData.error || "Nie można pobrać logów technicznych");
+            return;
+          }
+          _auditCache = Array.isArray(auditData) ? auditData : [];
+          _appLogsCache = Array.isArray(appData)
+            ? appData.map((l) => ({ ...l, meta: parseAppLogMeta(l.meta) }))
+            : [];
+          const suffix = filenameSuffix();
+          downloadBlob(
+            JSON.stringify(_auditCache, null, 2),
+            `dziennik_${suffix}.json`,
+            "application/json",
+          );
+          downloadBlob(
+            JSON.stringify(_appLogsCache, null, 2),
+            `applog_${suffix}.json`,
+            "application/json",
+          );
+          showSuccess(
+            `Pobrano: dziennik_${suffix}.json i applog_${suffix}.json`,
+          );
+        } catch {
+          showError("Błąd pobierania logów");
+        } finally {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.textContent = prevLabel;
+        }
+      }
+      function updateReminderBtn() {
+        const ok =
+          document.getElementById("reminderCb1").checked &&
+          document.getElementById("reminderCb2").checked;
+        const btn = document.getElementById("reminderConfirmBtn");
+        btn.disabled = !ok;
+        btn.style.opacity = ok ? "1" : "0.4";
+        btn.style.cursor = ok ? "pointer" : "not-allowed";
+      }
+      function confirmLogReminder() {
+        if (
+          !document.getElementById("reminderCb1").checked ||
+          !document.getElementById("reminderCb2").checked
+        )
+          return;
+        const now = new Date();
+        const key = getMonthlyLogReminderStorageKey(now);
+        localStorage.setItem(key, "1");
+        document.getElementById("logReminderOverlay").style.display = "none";
+        showSuccess("Logi zapisane – do zobaczenia za miesiąc! 👋");
+      }
+
+      // ─── Nawigacja dropdown ───────────────────────────────────────────────────
+      function toggleGroup(id) {
+        const el = document.getElementById(id);
+        const wasOpen = el.classList.contains("open");
+        closeGroups();
+        if (!wasOpen) el.classList.add("open");
+      }
+      function closeGroups() {
+        document
+          .querySelectorAll(".tab-group")
+          .forEach((g) => g.classList.remove("open"));
+      }
+      document.addEventListener("click", (e) => {
+        if (
+          !e.target.closest(".tab-group") &&
+          !e.target.closest(".export-wrap")
+        ) {
+          closeGroups();
+          document
+            .querySelectorAll(".export-menu")
+            .forEach((m) => m.classList.remove("open"));
+        }
+      });
+
+      function switchTab(name) {
+        document
+          .querySelectorAll(".tab-btn,.tab-group-btn,.tab-dropdown-item")
+          .forEach((b) => b.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-panel")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById("tab-" + name).classList.add("active");
+        if (name === "users")
+          document
+            .querySelector('.tab-btn[onclick*="users"]')
+            .classList.add("active");
+        if (name === "logs") {
+          document.getElementById("dd-logs").classList.add("active");
+          document
+            .querySelector("#group-logi .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "applogs") {
+          document.getElementById("dd-applogs").classList.add("active");
+          document
+            .querySelector("#group-logi .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "dtr") {
+          document.getElementById("dd-dtr").classList.add("active");
+          document
+            .querySelector("#group-dokumenty .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "gmanuals") {
+          document.getElementById("dd-gmanuals").classList.add("active");
+          document
+            .querySelector("#group-dokumenty .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "equipment") {
+          document.getElementById("dd-equipment").classList.add("active");
+          document
+            .querySelector("#group-zasoby .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "comptypes") {
+          document.getElementById("dd-comptypes").classList.add("active");
+          document
+            .querySelector("#group-zasoby .tab-group-btn")
+            .classList.add("active");
+        }
+        if (name === "logs") loadLogs();
+        if (name === "applogs") loadAppLogs();
+        if (name === "equipment") loadEquipmentAdmin();
+        if (name === "dtr") loadDtrList();
+        if (name === "gmanuals") loadGmanList();
+        if (name === "comptypes") loadCompTypes();
+      }
+
+      function toggleMenu(id) {
+        const menu = document.getElementById(id);
+        document.querySelectorAll(".export-menu").forEach((m) => {
+          if (m.id !== id) m.classList.remove("open");
+        });
+        menu.classList.toggle("open");
+      }
+      function filenameSuffix() {
+        const now = new Date();
+        return (
+          String(now.getMonth() + 1).padStart(2, "0") + "_" + now.getFullYear()
+        );
+      }
+      function downloadBlob(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      function toCSV(rows, columns) {
+        const header = columns.map((c) => '"' + c.label + '"').join(";");
+        const lines = rows.map((row) =>
+          columns
+            .map((c) => {
+              const val = row[c.key] ?? "";
+              return '"' + String(val).replace(/"/g, '""') + '"';
+            })
+            .join(";"),
+        );
+        return "\uFEFF" + [header, ...lines].join("\r\n");
+      }
+
+      async function loadStats() {
+        try {
+          const res = await apiFetch("/api/admin/stats");
+          if (!res.ok) return;
+          const data = await res.json();
+          document.getElementById("statTotal").textContent = data.totalUsers;
+          document.getElementById("statAdmins").textContent = data.adminCount;
+          document.getElementById("statUsers").textContent = data.userCount;
+        } catch {}
+      }
+
+      async function loadUsers() {
+        const spinner = document.getElementById("spinner");
+        const table = document.getElementById("usersTable");
+        spinner.classList.add("show");
+        table.style.display = "none";
+        try {
+          const res = await apiFetch("/api/admin/users");
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd pobierania użytkowników");
+            return;
+          }
+          renderUsers(data);
+          table.style.display = "table";
+        } catch {
+          showError("Nie można połączyć się z serwerem");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      function renderUsers(users) {
+        const tbody = document.getElementById("usersBody");
+        tbody.innerHTML = "";
+        users.forEach((u) => {
+          const isMe = u.id === user.id;
+          const date = new Date(u.createdAt).toLocaleDateString("pl-PL");
+          const badge =
+            u.role === "ADMIN"
+              ? '<span class="badge badge-admin">ADMIN</span>'
+              : '<span class="badge badge-user">USER</span>';
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${u.id}</td><td>${escHtml(u.email)}${isMe ? ' <span style="color:var(--text-muted);font-size:0.75rem">(ty)</span>' : ""}</td><td>${escHtml(u.name || "—")}</td><td>${badge}</td><td>${date}</td>
+          <td>${
+            !isMe
+              ? `<button class="btn btn-ghost btn-sm" onclick="toggleRole(${u.id},'${u.role}')">${u.role === "ADMIN" ? "Ustaw USER" : "Ustaw ADMIN"}</button>
+            <button class="btn btn-ghost btn-sm" style="margin-left:0.4rem" onclick="resetPassword(${u.id},'${escHtml(u.email)}')">Resetuj hasło</button>
+            ${u.role === "USER" ? `<button class="btn btn-edit btn-sm" style="margin-left:0.4rem" onclick="openPermissions(${u.id},'${escHtml(u.email)}','${escHtml(u.permissions || "{}")}')">Uprawnienia</button>` : ""}
+            <button class="btn btn-danger btn-sm" style="margin-left:0.4rem" onclick="deleteUser(${u.id},'${escHtml(u.email)}')">Usuń</button>`
+              : '<span style="color:var(--text-muted);font-size:0.8rem">–</span>'
+          }</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      const PERMS_DEF = [
+        { key: "canAddPhotos", label: "Dodawanie zdjęć" },
+        { key: "canAddDocuments", label: "Dodawanie dokumentów / DTR" },
+        {
+          key: "canAddComponents",
+          label: "Dodawanie podzespołów i parametrów",
+        },
+        { key: "canEditMachines", label: "Edycja maszyn" },
+        { key: "canAddMachines", label: "Dodawanie maszyn" },
+        { key: "canViewCredentials", label: "🔑 Dostęp do Loginów i Haseł" },
+        {
+          key: "canManageEquipment",
+          label: "⚙️ Zarządzanie urządzeniami (dodawanie/edycja/usuwanie)",
+        },
+      ];
+      let currentPermUserId = null;
+      function openPermissions(userId, email, permissionsRaw) {
+        currentPermUserId = userId;
+        let perms = {};
+        try {
+          perms = JSON.parse(permissionsRaw);
+        } catch {}
+        const panel = document.getElementById("permissionsPanel");
+        panel.innerHTML = `<div class="card"><h3 style="margin-bottom:0.25rem">Uprawnienia użytkownika</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">${escHtml(email)}</p>
+          <div class="perms-card"><h4>Dozwolone operacje</h4><div class="perms-grid">${PERMS_DEF.map((p) => `<div class="perm-row"><input type="checkbox" id="perm_${p.key}" ${perms[p.key] ? "checked" : ""}><label for="perm_${p.key}">${p.label}</label></div>`).join("")}</div></div>
+          <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.6rem">⚠️ Admin ma zawsze pełen dostęp.</p>
+          <div style="margin-top:1rem;display:flex;gap:0.75rem;"><button class="btn btn-primary" onclick="savePermissions()">Zapisz</button><button class="btn btn-ghost" onclick="closePermissions()">Zamknij</button></div></div>`;
+        panel.style.display = "block";
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function closePermissions() {
+        document.getElementById("permissionsPanel").style.display = "none";
+        document.getElementById("permissionsPanel").innerHTML = "";
+        currentPermUserId = null;
+      }
+      async function savePermissions() {
+        if (!currentPermUserId) return;
+        const perms = {};
+        PERMS_DEF.forEach((p) => {
+          perms[p.key] = document.getElementById("perm_" + p.key).checked;
+        });
+        try {
+          const res = await apiFetch(
+            `/api/admin/users/${currentPermUserId}/permissions`,
+            { method: "PATCH", body: JSON.stringify(perms) },
+          );
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Uprawnienia zapisane");
+          await loadUsers();
+          closePermissions();
+        } catch {
+          showError("Błąd zapisywania uprawnień");
+        }
+      }
+      async function toggleRole(id, currentRole) {
+        const newRole = currentRole === "ADMIN" ? "USER" : "ADMIN";
+        try {
+          const res = await apiFetch(`/api/admin/users/${id}/role`, {
+            method: "PATCH",
+            body: JSON.stringify({ role: newRole }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error);
+            return;
+          }
+          showSuccess(`Rola zmieniona na ${newRole}`);
+          await Promise.all([loadUsers(), loadStats()]);
+        } catch {
+          showError("Błąd zmiany roli");
+        }
+      }
+      async function deleteUser(id, email) {
+        if (!confirm(`Czy na pewno usunąć użytkownika ${email}?`)) return;
+        try {
+          const res = await apiFetch(`/api/admin/users/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error);
+            return;
+          }
+          showSuccess("Użytkownik usunięty");
+          await Promise.all([loadUsers(), loadStats()]);
+        } catch {
+          showError("Błąd usuwania");
+        }
+      }
+      async function createUser() {
+        const email = document.getElementById("newUserEmail").value.trim();
+        const name = document.getElementById("newUserName").value.trim();
+        const password = document.getElementById("newUserPassword").value;
+        const role = document.getElementById("newUserRole").value;
+        if (!email || !password) {
+          showError("Email i hasło są wymagane");
+          return;
+        }
+        if (password.length < 6) {
+          showError("Hasło musi mieć co najmniej 6 znaków");
+          return;
+        }
+        try {
+          const res = await apiFetch("/api/admin/users", {
+            method: "POST",
+            body: JSON.stringify({ email, password, name: name || null, role }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Użytkownik utworzony");
+          document.getElementById("newUserEmail").value = "";
+          document.getElementById("newUserName").value = "";
+          document.getElementById("newUserPassword").value = "";
+          document.getElementById("newUserRole").value = "USER";
+          await Promise.all([loadUsers(), loadStats()]);
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      async function resetPassword(id, email) {
+        if (!confirm(`Zresetować hasło użytkownika ${email}?`)) return;
+        try {
+          const res = await apiFetch(`/api/admin/users/${id}/password`, {
+            method: "PATCH",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess(data.message || "Hasło zresetowane");
+        } catch {
+          showError("Błąd resetowania");
+        }
+      }
+      async function changeMyPassword() {
+        const currentPassword =
+          document.getElementById("myCurrentPassword").value;
+        const newPassword = document.getElementById("myNewPassword").value;
+        if (!currentPassword || !newPassword) {
+          showError("Podaj aktualne i nowe hasło");
+          return;
+        }
+        if (newPassword.length < 6) {
+          showError("Hasło musi mieć min. 6 znaków");
+          return;
+        }
+        try {
+          const res = await apiFetch("/api/users/me/password", {
+            method: "PATCH",
+            body: JSON.stringify({ currentPassword, newPassword }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Hasło zmienione");
+          document.getElementById("myCurrentPassword").value = "";
+          document.getElementById("myNewPassword").value = "";
+        } catch {
+          showError("Błąd zmiany hasła");
+        }
+      }
+
+      // ─── DZIENNIK ZDARZEŃ ─────────────────────────────────────────────────────
+      let logsDebounce = null;
+      let _auditCache = [];
+      async function loadLogs() {
+        clearTimeout(logsDebounce);
+        logsDebounce = setTimeout(_doLoadLogs, 300);
+      }
+      async function _doLoadLogs() {
+        const spinner = document.getElementById("logsSpinner");
+        const table = document.getElementById("logsTable");
+        const empty = document.getElementById("logsEmpty");
+        spinner.classList.add("show");
+        table.style.display = "none";
+        empty.style.display = "none";
+        const params = new URLSearchParams({ limit: "200" });
+        const usr = document.getElementById("filterUser").value.trim();
+        const action = document.getElementById("filterAction").value;
+        const entity = document.getElementById("filterEntity").value;
+        const date = document.getElementById("filterDate").value;
+        if (usr) params.set("user", usr);
+        if (action) params.set("action", action);
+        if (entity) params.set("entity", entity);
+        if (date) params.set("date", date);
+        try {
+          const res = await apiFetch("/api/logs?" + params.toString());
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          _auditCache = data;
+          if (!data.length) {
+            empty.style.display = "block";
+            return;
+          }
+          renderLogs(data);
+          table.style.display = "table";
+        } catch {
+          showError("Nie można pobrać dziennika");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      const ACTION_LABELS = {
+        LOGIN: "Logowanie",
+        ADD: "Dodanie",
+        EDIT: "Edycja",
+        DELETE: "Usunięcie",
+        VIEW: "Podgląd",
+        SEARCH: "Wyszukanie",
+        LOGOUT: "Wylogowanie",
+      };
+      const ENTITY_LABELS = {
+        USER: "Użytkownik",
+        MACHINE: "Maszyna",
+        COMPONENT: "Podzespół",
+        PHOTO: "Zdjęcie",
+        DOCUMENT: "Dokument",
+        CREDENTIALS: "Hasła",
+      };
+      function renderLogs(logs) {
+        const tbody = document.getElementById("logsBody");
+        tbody.innerHTML = "";
+        logs.forEach((log) => {
+          const dt = new Date(log.createdAt);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td style="white-space:nowrap;color:var(--text-muted)">${dt.toLocaleDateString("pl-PL")}<br><span style="font-size:0.8rem">${dt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</span></td>
+          <td>${escHtml(log.userEmail)}</td>
+          <td><span class="badge-action badge-${log.action}">${ACTION_LABELS[log.action] || log.action}</span></td>
+          <td><span class="badge-entity">${ENTITY_LABELS[log.entity] || log.entity}</span></td>
+          <td>${escHtml(log.entityName || "—")}</td>
+          <td>${log.details ? `<span class="log-details">${escHtml(log.details)}</span>` : '<span style="color:var(--text-muted)">—</span>'}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      function clearLogFilters() {
+        ["filterUser", "filterAction", "filterEntity", "filterDate"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        loadLogs();
+      }
+      async function clearAllLogs() {
+        if (
+          !confirm(
+            "Usunąć WSZYSTKIE logi dziennika zdarzeń? Tej operacji nie można cofnąć!",
+          )
+        )
+          return;
+        try {
+          const res = await apiFetch("/api/logs", { method: "DELETE" });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess(`Usunięto ${data.deleted} wpisów`);
+          _auditCache = [];
+          loadLogs();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      function exportAudit(fmt) {
+        document.getElementById("auditExportMenu").classList.remove("open");
+        if (!_auditCache.length) {
+          showError("Brak danych – najpierw załaduj dziennik");
+          return;
+        }
+        const suffix = filenameSuffix();
+        if (fmt === "json") {
+          downloadBlob(
+            JSON.stringify(_auditCache, null, 2),
+            `dziennik_${suffix}.json`,
+            "application/json",
+          );
+        } else {
+          downloadBlob(
+            toCSV(_auditCache, [
+              { key: "createdAt", label: "Data i godzina" },
+              { key: "userEmail", label: "Użytkownik" },
+              { key: "action", label: "Akcja" },
+              { key: "entity", label: "Obiekt" },
+              { key: "entityName", label: "Nazwa" },
+              { key: "details", label: "Szczegóły" },
+            ]),
+            `dziennik_${suffix}.csv`,
+            "text/csv;charset=utf-8",
+          );
+        }
+        showSuccess(`Zapisano: dziennik_${suffix}.${fmt}`);
+      }
+
+      // ─── LOGI TECHNICZNE ──────────────────────────────────────────────────────
+      let appLogsDebounce = null;
+      let _appLogsCache = [];
+      const LEVEL_COLORS = {
+        ERROR: { bg: "#3a1a1a", color: "#eb5757" },
+        WARN: { bg: "#3a2e10", color: "#f2c94c" },
+        INFO: { bg: "#1a3a2a", color: "#6fcf97" },
+        HTTP: { bg: "#1e3a5f", color: "#7eb3f5" },
+      };
+      function parseAppLogMeta(meta) {
+        if (meta == null) return null;
+        if (typeof meta !== "string") return meta;
+        const raw = meta.trim();
+        if (!raw) return null;
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return meta;
+        }
+      }
+      function appLogMetaToCsv(meta) {
+        if (meta == null) return "";
+        if (typeof meta === "string") return meta;
+        try {
+          return JSON.stringify(meta);
+        } catch {
+          return String(meta);
+        }
+      }
+      function appLogMetaValueToText(v) {
+        if (v == null) return "";
+        if (typeof v === "string") return v;
+        try {
+          return JSON.stringify(v);
+        } catch {
+          return String(v);
+        }
+      }
+      async function loadAppLogs() {
+        clearTimeout(appLogsDebounce);
+        appLogsDebounce = setTimeout(_doLoadAppLogs, 300);
+      }
+      async function _doLoadAppLogs() {
+        const spinner = document.getElementById("appLogsSpinner");
+        const table = document.getElementById("appLogsTable");
+        const empty = document.getElementById("appLogsEmpty");
+        spinner.classList.add("show");
+        table.style.display = "none";
+        empty.style.display = "none";
+        const params = new URLSearchParams({ limit: "500" });
+        const level = document.getElementById("appFilterLevel").value;
+        const date = document.getElementById("appFilterDate").value;
+        if (level) params.set("level", level);
+        if (date) params.set("date", date);
+        try {
+          const res = await apiFetch("/api/applogs?" + params.toString());
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          _appLogsCache = data.map((l) => ({
+            ...l,
+            meta: parseAppLogMeta(l.meta),
+          }));
+          renderAppLogStats(_appLogsCache);
+          if (!_appLogsCache.length) {
+            empty.style.display = "block";
+            return;
+          }
+          renderAppLogs(_appLogsCache);
+          table.style.display = "table";
+        } catch {
+          showError("Nie można pobrać logów technicznych");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      function renderAppLogStats(logs) {
+        const counts = { ERROR: 0, WARN: 0, INFO: 0, HTTP: 0 };
+        logs.forEach((l) => {
+          if (counts[l.level] !== undefined) counts[l.level]++;
+        });
+        document.getElementById("appLogStats").innerHTML = Object.entries(
+          counts,
+        )
+          .map(([lvl, cnt]) => {
+            const c = LEVEL_COLORS[lvl];
+            return `<span style="background:${c.bg};color:${c.color};border-radius:6px;padding:0.25rem 0.75rem;font-size:0.8rem;font-weight:700">${lvl}: ${cnt}</span>`;
+          })
+          .join("");
+      }
+      function renderAppLogs(logs) {
+        const tbody = document.getElementById("appLogsBody");
+        tbody.innerHTML = "";
+        logs.forEach((log) => {
+          const dt = new Date(log.createdAt);
+          const c = LEVEL_COLORS[log.level] || { bg: "#222", color: "#aaa" };
+          const badge = `<span style="background:${c.bg};color:${c.color};padding:0.15rem 0.5rem;border-radius:4px;font-size:0.75rem;font-weight:700">${log.level}</span>`;
+          let metaHTML = "—";
+          if (log.meta) {
+            if (typeof log.meta === "object") {
+              metaHTML = Object.entries(log.meta)
+                .map(
+                  ([k, v]) =>
+                    `<span style="color:var(--text-muted);font-size:0.75rem">${escHtml(k)}:</span> <span style="font-size:0.75rem">${escHtml(appLogMetaValueToText(v))}</span>`,
+                )
+                .join(" &nbsp;·&nbsp; ");
+            } else {
+              metaHTML = escHtml(log.meta);
+            }
+          }
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td style="white-space:nowrap;color:var(--text-muted);font-size:0.8rem">${dt.toLocaleDateString("pl-PL")}<br>${dt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td><td>${badge}</td><td style="font-size:0.83rem;word-break:break-word">${escHtml(log.message)}</td><td style="font-size:0.78rem">${metaHTML}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+      function clearAppLogFilters() {
+        document.getElementById("appFilterLevel").value = "";
+        document.getElementById("appFilterDate").value = "";
+        loadAppLogs();
+      }
+      async function clearAppLogs() {
+        if (
+          !confirm(
+            "Usunąć WSZYSTKIE logi techniczne? Tej operacji nie można cofnąć.",
+          )
+        )
+          return;
+        try {
+          const res = await apiFetch("/api/applogs", { method: "DELETE" });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess(`Usunięto ${data.deleted} wpisów`);
+          _appLogsCache = [];
+          loadAppLogs();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      function exportAppLogs(fmt) {
+        document.getElementById("appExportMenu").classList.remove("open");
+        if (!_appLogsCache.length) {
+          showError("Brak danych");
+          return;
+        }
+        const suffix = filenameSuffix();
+        if (fmt === "json") {
+          downloadBlob(
+            JSON.stringify(_appLogsCache, null, 2),
+            `applog_${suffix}.json`,
+            "application/json",
+          );
+        } else {
+          downloadBlob(
+            toCSV(
+              _appLogsCache.map((l) => ({
+                ...l,
+                meta: appLogMetaToCsv(l.meta),
+              })),
+              [
+                { key: "createdAt", label: "Data i godzina" },
+                { key: "level", label: "Poziom" },
+                { key: "message", label: "Komunikat" },
+                { key: "meta", label: "Szczegoly" },
+              ],
+            ),
+            `applog_${suffix}.csv`,
+            "text/csv;charset=utf-8",
+          );
+        }
+        showSuccess(`Zapisano: applog_${suffix}.${fmt}`);
+      }
+
+      // ─── DTR MASZYN ───────────────────────────────────────────────────────────
+      async function loadDtrList() {
+        const spinner = document.getElementById("dtrSpinner");
+        const listEl = document.getElementById("dtrList");
+        spinner.classList.add("show");
+        listEl.style.display = "none";
+        try {
+          const res = await apiFetch("/api/machine-document-types");
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          renderDtrList(data);
+          listEl.style.display = "block";
+        } catch {
+          showError("Nie można pobrać DTR");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      function renderDtrList(items) {
+        const listEl = document.getElementById("dtrList");
+        if (!items.length) {
+          listEl.innerHTML =
+            '<div style="text-align:center;padding:2rem;color:var(--text-muted)">Brak globalnych DTR.</div>';
+          return;
+        }
+        listEl.innerHTML =
+          '<div class="table-wrap"><table style="width:100%"><thead><tr><th>Nazwa</th><th>Opis</th><th style="width:90px;text-align:center">Maszyny</th><th style="width:140px">Akcje</th></tr></thead><tbody>' +
+          items
+            .map(
+              (d) =>
+                `<tr><td><a href="javascript:void(0)" onclick="window.open('${escAttr(d.url)}','_blank')" style="color:var(--accent)">📄 ${escHtml(d.name)}</a></td><td style="font-size:0.83rem;color:var(--text-muted)">${escHtml(d.description || "—")}</td><td style="text-align:center">${d._count?.machines ?? 0}</td><td><button class="btn btn-edit btn-sm" onclick="openEditDtrModal(${d.id},'${escAttr(d.name)}','${escAttr(d.description || "")}')">✏️ Edytuj</button><button class="btn btn-danger btn-sm" style="margin-left:0.3rem" onclick="deleteDtr(${d.id},'${escAttr(d.name)}')">🗑️</button></td></tr>`,
+            )
+            .join("") +
+          "</tbody></table></div>";
+      }
+      let _dtrModalEl = null;
+      function openAddDtrModal() {
+        if (_dtrModalEl) return;
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "dtrModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:540px"><h3>Nowy globalny DTR maszyny</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">Wgraj PDF raz — możesz go przypisać do wielu maszyn.</p><div class="form-group"><label>Plik PDF *</label><div style="border:2px dashed var(--border);border-radius:var(--radius);padding:1rem;text-align:center;cursor:pointer" onclick="document.getElementById('dtrFile').click()"><input type="file" id="dtrFile" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="dtrPreviewFile(this)" /><span>📄 Kliknij lub przeciągnij plik</span><div id="dtrPreview" style="display:none;margin-top:0.5rem;color:var(--accent)"></div></div></div><div class="form-group"><label for="dtrName">Nazwa *</label><input type="text" id="dtrName" placeholder="np. Handtmann VF 630 – lista błędów" /></div><div class="form-group"><label for="dtrDesc">Opis (opcjonalnie)</label><input type="text" id="dtrDesc" /></div><div id="dtrProgress" style="display:none;margin-top:0.5rem"><div style="height:4px;background:var(--border);border-radius:2px"><div id="dtrProgressBar" style="height:4px;background:var(--accent);border-radius:2px;width:0%;transition:width 0.3s"></div></div></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeDtrModal()">Anuluj</button><button class="btn btn-primary" id="dtrSaveBtn" style="width:auto" onclick="saveDtr()">Wyślij i zapisz</button></div></div>`;
+        document.body.appendChild(overlay);
+        _dtrModalEl = overlay;
+      }
+      function dtrPreviewFile(input) {
+        const p = document.getElementById("dtrPreview");
+        if (input.files?.[0]) {
+          p.textContent =
+            "✅ " +
+            input.files[0].name +
+            " (" +
+            (input.files[0].size / 1024).toFixed(0) +
+            " KB)";
+          p.style.display = "block";
+          if (!document.getElementById("dtrName").value)
+            document.getElementById("dtrName").value =
+              input.files[0].name.replace(/\.[^.]+$/, "");
+        }
+      }
+      function closeDtrModal() {
+        if (_dtrModalEl) {
+          _dtrModalEl.remove();
+          _dtrModalEl = null;
+        }
+      }
+      async function saveDtr() {
+        const file = document.getElementById("dtrFile").files[0];
+        const name = document.getElementById("dtrName").value.trim();
+        const desc = document.getElementById("dtrDesc").value.trim();
+        if (!file) {
+          showError("Wybierz plik");
+          return;
+        }
+        if (!name) {
+          showError("Nazwa jest wymagana");
+          return;
+        }
+        const btn = document.getElementById("dtrSaveBtn");
+        btn.disabled = true;
+        btn.textContent = "Wysyłam…";
+        document.getElementById("dtrProgress").style.display = "block";
+        document.getElementById("dtrProgressBar").style.width = "20%";
+        try {
+          const formData = new FormData();
+          formData.append("document", file);
+          const upRes = await fetch("/api/upload/document", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+            body: formData,
+          });
+          const upData = await upRes.json();
+          if (!upRes.ok) {
+            showError(upData.error || "Błąd uploadu");
+            return;
+          }
+          document.getElementById("dtrProgressBar").style.width = "70%";
+          const saveRes = await apiFetch("/api/machine-document-types", {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              description: desc || null,
+              url: upData.url,
+            }),
+          });
+          const saveData = await saveRes.json();
+          document.getElementById("dtrProgressBar").style.width = "100%";
+          if (!saveRes.ok) {
+            showError(saveData.error || "Błąd zapisu");
+            return;
+          }
+          showSuccess("DTR „" + name + '" zapisany.');
+          closeDtrModal();
+          loadDtrList();
+        } catch (e) {
+          showError("Błąd: " + e.message);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Wyślij i zapisz";
+          }
+          document.getElementById("dtrProgress").style.display = "none";
+        }
+      }
+      function openEditDtrModal(id, name, desc) {
+        if (_dtrModalEl) return;
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "dtrModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:480px"><h3>Edytuj DTR</h3><div class="form-group"><label>Nazwa *</label><input type="text" id="dtrEditName" value="${escAttr(name)}" /></div><div class="form-group"><label>Opis</label><input type="text" id="dtrEditDesc" value="${escAttr(desc)}" /></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeDtrModal()">Anuluj</button><button class="btn btn-primary" style="width:auto" onclick="updateDtr(${id})">Zapisz</button></div></div>`;
+        document.body.appendChild(overlay);
+        _dtrModalEl = overlay;
+      }
+      async function updateDtr(id) {
+        const name = document.getElementById("dtrEditName").value.trim();
+        const desc = document.getElementById("dtrEditDesc").value.trim();
+        if (!name) {
+          showError("Nazwa jest wymagana");
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/machine-document-types/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name, description: desc || null }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("DTR zaktualizowany");
+          closeDtrModal();
+          loadDtrList();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      async function deleteDtr(id, name) {
+        if (
+          !confirm(`Usunąć DTR „${name}"? Plik zostanie usunięty z Cloudinary.`)
+        )
+          return;
+        try {
+          const res = await apiFetch(`/api/machine-document-types/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("DTR usunięty");
+          loadDtrList();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+
+      // ─── MANUALE GLOBALNE ─────────────────────────────────────────────────────
+      async function loadGmanList() {
+        const spinner = document.getElementById("gmanSpinner");
+        const listEl = document.getElementById("gmanList");
+        spinner.classList.add("show");
+        listEl.style.display = "none";
+        try {
+          const res = await apiFetch("/api/global-component-manuals");
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          renderGmanList(data);
+          listEl.style.display = "block";
+        } catch {
+          showError("Nie można pobrać manuali");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      function renderGmanList(items) {
+        const listEl = document.getElementById("gmanList");
+        if (!items.length) {
+          listEl.innerHTML =
+            '<div style="text-align:center;padding:2rem;color:var(--text-muted)">Brak manuali globalnych.</div>';
+          return;
+        }
+        listEl.innerHTML =
+          '<div class="table-wrap"><table style="width:100%"><thead><tr><th>Nazwa</th><th>Opis</th><th style="width:100px;text-align:center">Podzespoły</th><th style="width:140px">Akcje</th></tr></thead><tbody>' +
+          items
+            .map(
+              (m) =>
+                `<tr><td><a href="javascript:void(0)" onclick="window.open('${escAttr(m.url)}','_blank')" style="color:var(--accent)">📄 ${escHtml(m.name)}</a></td><td style="font-size:0.83rem;color:var(--text-muted)">${escHtml(m.description || "—")}</td><td style="text-align:center">${m._count?.components ?? 0}</td><td><button class="btn btn-edit btn-sm" onclick="openEditGmanModal(${m.id},'${escAttr(m.name)}','${escAttr(m.description || "")}')">✏️ Edytuj</button><button class="btn btn-danger btn-sm" style="margin-left:0.3rem" onclick="deleteGman(${m.id},'${escAttr(m.name)}')">🗑️</button></td></tr>`,
+            )
+            .join("") +
+          "</tbody></table></div>";
+      }
+      let _gmanModalEl = null;
+      function openAddGmanModal() {
+        if (_gmanModalEl) return;
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "gmanModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:540px"><h3>Nowy globalny manual podzespołu</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">Wgraj plik raz — możesz go przypinać do wielu podzespołów.</p><div class="form-group"><label>Plik *</label><div style="border:2px dashed var(--border);border-radius:var(--radius);padding:1rem;text-align:center;cursor:pointer" onclick="document.getElementById('gmanFile').click()"><input type="file" id="gmanFile" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="gmanPreviewFile(this)" /><span>📄 Kliknij lub przeciągnij plik</span><div id="gmanPreview" style="display:none;margin-top:0.5rem;color:var(--accent)"></div></div></div><div class="form-group"><label for="gmanName">Nazwa *</label><input type="text" id="gmanName" placeholder="np. Instrukcja falownika Danfoss" /></div><div class="form-group"><label for="gmanDesc">Opis (opcjonalnie)</label><input type="text" id="gmanDesc" /></div><div id="gmanProgress" style="display:none;margin-top:0.5rem"><div style="height:4px;background:var(--border);border-radius:2px"><div id="gmanProgressBar" style="height:4px;background:var(--accent);border-radius:2px;width:0%;transition:width 0.3s"></div></div></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeGmanModal()">Anuluj</button><button class="btn btn-primary" id="gmanSaveBtn" style="width:auto" onclick="saveGman()">Wyślij i zapisz</button></div></div>`;
+        document.body.appendChild(overlay);
+        _gmanModalEl = overlay;
+      }
+      function gmanPreviewFile(input) {
+        const p = document.getElementById("gmanPreview");
+        if (input.files?.[0]) {
+          p.textContent =
+            "✅ " +
+            input.files[0].name +
+            " (" +
+            (input.files[0].size / 1024).toFixed(0) +
+            " KB)";
+          p.style.display = "block";
+          if (!document.getElementById("gmanName").value)
+            document.getElementById("gmanName").value =
+              input.files[0].name.replace(/\.[^.]+$/, "");
+        }
+      }
+      function closeGmanModal() {
+        if (_gmanModalEl) {
+          _gmanModalEl.remove();
+          _gmanModalEl = null;
+        }
+      }
+      async function saveGman() {
+        const file = document.getElementById("gmanFile").files[0];
+        const name = document.getElementById("gmanName").value.trim();
+        const desc = document.getElementById("gmanDesc").value.trim();
+        if (!file) {
+          showError("Wybierz plik");
+          return;
+        }
+        if (!name) {
+          showError("Nazwa jest wymagana");
+          return;
+        }
+        const btn = document.getElementById("gmanSaveBtn");
+        btn.disabled = true;
+        btn.textContent = "Wysyłam…";
+        document.getElementById("gmanProgress").style.display = "block";
+        document.getElementById("gmanProgressBar").style.width = "20%";
+        try {
+          const formData = new FormData();
+          formData.append("document", file);
+          const upRes = await fetch("/api/upload/document", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+            body: formData,
+          });
+          const upData = await upRes.json();
+          if (!upRes.ok) {
+            showError(upData.error || "Błąd uploadu");
+            return;
+          }
+          document.getElementById("gmanProgressBar").style.width = "70%";
+          const saveRes = await apiFetch("/api/global-component-manuals", {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              description: desc || null,
+              url: upData.url,
+            }),
+          });
+          const saveData = await saveRes.json();
+          document.getElementById("gmanProgressBar").style.width = "100%";
+          if (!saveRes.ok) {
+            showError(saveData.error || "Błąd");
+            return;
+          }
+          showSuccess("Manual „" + name + '" zapisany.');
+          closeGmanModal();
+          loadGmanList();
+        } catch (e) {
+          showError("Błąd: " + e.message);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Wyślij i zapisz";
+          }
+          document.getElementById("gmanProgress").style.display = "none";
+        }
+      }
+      function openEditGmanModal(id, name, desc) {
+        if (_gmanModalEl) return;
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "gmanModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:480px"><h3>Edytuj manual globalny</h3><div class="form-group"><label>Nazwa *</label><input type="text" id="gmanEditName" value="${escAttr(name)}" /></div><div class="form-group"><label>Opis</label><input type="text" id="gmanEditDesc" value="${escAttr(desc)}" /></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeGmanModal()">Anuluj</button><button class="btn btn-primary" style="width:auto" onclick="updateGman(${id})">Zapisz</button></div></div>`;
+        document.body.appendChild(overlay);
+        _gmanModalEl = overlay;
+      }
+      async function updateGman(id) {
+        const name = document.getElementById("gmanEditName").value.trim();
+        const desc = document.getElementById("gmanEditDesc").value.trim();
+        if (!name) {
+          showError("Nazwa jest wymagana");
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/global-component-manuals/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name, description: desc || null }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Manual zaktualizowany");
+          closeGmanModal();
+          loadGmanList();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      async function deleteGman(id, name) {
+        if (
+          !confirm(
+            `Usunąć manual „${name}"? Plik zostanie usunięty z Cloudinary.`,
+          )
+        )
+          return;
+        try {
+          const res = await apiFetch(`/api/global-component-manuals/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Manual usunięty");
+          loadGmanList();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+
+      // ─── URZĄDZENIA ───────────────────────────────────────────────────────────
+      let equipmentAdminData = [];
+      function eqParamKeyFromName(seed) {
+        return String(seed || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "");
+      }
+      async function loadEquipmentAdmin() {
+        const spinner = document.getElementById("eqAdminSpinner");
+        const table = document.getElementById("eqCatTable");
+        const empty = document.getElementById("eqCatEmpty");
+        if (!spinner || !table || !empty) return;
+        spinner.classList.add("show");
+        table.style.display = "none";
+        empty.style.display = "none";
+        try {
+          const res = await apiFetch("/api/equipment/categories");
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd pobierania urządzeń");
+            return;
+          }
+          equipmentAdminData = data;
+          renderEquipmentAdminCategories(data);
+        } catch {
+          showError("Błąd pobierania modułu Urządzenia");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      function renderEquipmentAdminCategories(categories) {
+        const tbody = document.getElementById("eqCatBody");
+        const table = document.getElementById("eqCatTable");
+        const empty = document.getElementById("eqCatEmpty");
+        tbody.innerHTML = "";
+        if (!categories.length) {
+          empty.style.display = "block";
+          table.style.display = "none";
+          return;
+        }
+        categories.forEach((c) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td><strong>${escHtml(c.icon || "⚙️")} ${escHtml(c.name)}</strong></td><td>${escHtml(c.description || "—")}</td><td>${c.templates.length}</td><td>${c.equipment.length}</td><td><button class="btn btn-ghost btn-sm" onclick="previewCategoryEquipment(${c.id})">Podgląd</button><button class="btn btn-edit btn-sm" style="margin-left:0.3rem" onclick="editEquipmentCategory(${c.id})">Edytuj</button><button class="btn btn-edit btn-sm" style="margin-left:0.3rem" onclick="openTemplateEditor(${c.id})">Szablony</button><button class="btn btn-danger btn-sm" style="margin-left:0.3rem" onclick="deleteEquipmentCategory(${c.id},'${escAttr(c.name)}')">Usuń</button></td>`;
+          tbody.appendChild(tr);
+        });
+        table.style.display = "table";
+        empty.style.display = "none";
+      }
+      async function addEquipmentCategory() {
+        const name = document.getElementById("eqCatName").value.trim();
+        const description = document.getElementById("eqCatDesc").value.trim();
+        if (!name) {
+          showError("Podaj nazwę kategorii urządzeń");
+          return;
+        }
+        try {
+          const res = await apiFetch("/api/equipment/categories", {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              description: description || null,
+              icon: "⚙️",
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Nie udało się dodać kategorii");
+            return;
+          }
+          document.getElementById("eqCatName").value = "";
+          document.getElementById("eqCatDesc").value = "";
+          showSuccess("Kategoria dodana");
+          await loadEquipmentAdmin();
+        } catch {
+          showError("Błąd dodawania kategorii");
+        }
+      }
+      async function deleteEquipmentCategory(id, name) {
+        if (
+          !confirm(
+            `Usunąć kategorię „${name}" wraz z szablonami i urządzeniami?`,
+          )
+        )
+          return;
+        try {
+          const res = await apiFetch(`/api/equipment/categories/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd usuwania");
+            return;
+          }
+          showSuccess("Kategoria usunięta");
+          await loadEquipmentAdmin();
+        } catch {
+          showError("Błąd usuwania kategorii");
+        }
+      }
+      async function editEquipmentCategory(id) {
+        const category = equipmentAdminData.find((c) => c.id === id);
+        if (!category) return;
+        const name = prompt("Nowa nazwa kategorii", category.name);
+        if (name === null) return;
+        const description = prompt(
+          "Opis kategorii",
+          category.description || "",
+        );
+        if (description === null) return;
+        const icon = prompt("Ikona kategorii", category.icon || "⚙️");
+        if (icon === null) return;
+        if (!name.trim()) {
+          showError("Nazwa kategorii nie może być pusta");
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/equipment/categories/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: name.trim(),
+              description: description.trim(),
+              icon: icon.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd edycji kategorii");
+            return;
+          }
+          showSuccess("Kategoria zaktualizowana");
+          await loadEquipmentAdmin();
+        } catch {
+          showError("Błąd edycji kategorii");
+        }
+      }
+      let _tplMgrModal = null;
+      let _tplMgrCategoryId = null;
+      function openTemplateEditor(categoryId) {
+        const category = equipmentAdminData.find((c) => c.id === categoryId);
+        if (!category || _tplMgrModal) return;
+        _tplMgrCategoryId = categoryId;
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "tplMgrModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:640px"><h3>Szablony kategorii: ${escHtml(category.name)}</h3><div style="display:flex;gap:0.5rem;align-items:flex-end;margin-bottom:1rem;flex-wrap:wrap"><div class="form-group" style="flex:1;margin:0;min-width:180px"><label for="tplMgrNewName">Nazwa nowego szablonu</label><input type="text" id="tplMgrNewName" placeholder="np. Silnik elektryczny" /></div><button class="btn btn-add btn-sm" id="tplMgrAddBtn" style="width:auto">+ Dodaj szablon</button></div><div class="table-wrap"><table style="width:100%"><thead><tr><th>Szablon</th><th style="width:110px;text-align:center">Parametrów</th><th style="width:230px">Akcje</th></tr></thead><tbody id="tplMgrRows"></tbody></table></div><div class="modal-actions"><button class="btn btn-ghost" id="tplMgrCloseBtn">Zamknij</button></div></div>`;
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) closeTemplateMgrModal();
+        });
+        overlay
+          .querySelector("#tplMgrAddBtn")
+          .addEventListener("click", addTemplateFromMgr);
+        overlay
+          .querySelector("#tplMgrCloseBtn")
+          .addEventListener("click", closeTemplateMgrModal);
+        document.body.appendChild(overlay);
+        _tplMgrModal = overlay;
+        renderTemplateMgrRows();
+      }
+      function closeTemplateMgrModal() {
+        if (_tplMgrModal) {
+          _tplMgrModal.remove();
+          _tplMgrModal = null;
+          _tplMgrCategoryId = null;
+        }
+      }
+      function renderTemplateMgrRows() {
+        const tbody = document.getElementById("tplMgrRows");
+        if (!tbody) return;
+        const category = equipmentAdminData.find(
+          (c) => c.id === _tplMgrCategoryId,
+        );
+        const templates = [...(category?.templates || [])].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        if (!templates.length) {
+          tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:1rem">Brak szablonów — dodaj pierwszy powyżej</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = templates
+          .map(
+            (t) =>
+              `<tr><td><strong>${escHtml(t.name)}</strong></td><td style="text-align:center">${(t.parameters || []).length}</td><td><button class="btn btn-edit btn-sm" onclick="openParamsEditorFromMgr(${t.id})">⚙️ Parametry</button><button class="btn btn-ghost btn-sm" style="margin-left:0.3rem" onclick="renameTplFromMgr(${t.id})">✏️</button><button class="btn btn-danger btn-sm" style="margin-left:0.3rem" onclick="deleteTplFromMgr(${t.id},'${escAttr(t.name)}')">Usuń</button></td></tr>`,
+          )
+          .join("");
+      }
+      async function addTemplateFromMgr() {
+        const nameEl = document.getElementById("tplMgrNewName");
+        const name = (nameEl?.value || "").trim();
+        if (!name) {
+          showError("Podaj nazwę szablonu");
+          return;
+        }
+        try {
+          const res = await apiFetch("/api/equipment/templates", {
+            method: "POST",
+            body: JSON.stringify({
+              categoryId: _tplMgrCategoryId,
+              name,
+              parameters: [],
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd dodawania szablonu");
+            return;
+          }
+          showSuccess("Szablon dodany");
+          if (nameEl) nameEl.value = "";
+          await loadEquipmentAdmin();
+          renderTemplateMgrRows();
+        } catch {
+          showError("Błąd dodawania szablonu");
+        }
+      }
+      function openParamsEditorFromMgr(templateId) {
+        const template = equipmentAdminData
+          .flatMap((c) => c.templates || [])
+          .find((t) => t.id === templateId);
+        if (!template) return;
+        openTemplateParamsGridEditor(template);
+      }
+      async function renameTplFromMgr(id) {
+        const template = equipmentAdminData
+          .flatMap((c) => c.templates || [])
+          .find((t) => t.id === id);
+        if (!template) return;
+        const name = prompt("Nowa nazwa szablonu:", template.name);
+        if (!name || !name.trim()) return;
+        try {
+          const res = await apiFetch(`/api/equipment/templates/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: name.trim(),
+              parameters: (template.parameters || []).map((p, idx) => ({
+                paramKey: p.paramKey || `p${idx + 1}`,
+                name: p.name,
+                unit: p.unit || "",
+                type: p.type || "text",
+                sortOrder: p.sortOrder ?? idx,
+              })),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd edycji szablonu");
+            return;
+          }
+          showSuccess("Szablon zaktualizowany");
+          await loadEquipmentAdmin();
+          renderTemplateMgrRows();
+        } catch {
+          showError("Błąd edycji szablonu");
+        }
+      }
+      async function deleteTplFromMgr(id, name) {
+        if (!confirm(`Usunąć szablon „${name}"?`)) return;
+        try {
+          const res = await apiFetch(`/api/equipment/templates/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd usuwania szablonu");
+            return;
+          }
+          showSuccess("Szablon usunięty");
+          await loadEquipmentAdmin();
+          renderTemplateMgrRows();
+        } catch {
+          showError("Błąd usuwania szablonu");
+        }
+      }
+      function previewCategoryEquipment(categoryId) {
+        const category = equipmentAdminData.find((c) => c.id === categoryId);
+        if (!category) return;
+        const names = [...(category.equipment || [])]
+          .sort((a, b) => a.name.localeCompare(b.name, "pl-PL"))
+          .map(
+            (e, i) =>
+              `${i + 1}. ${e.name}${e.location ? ` (${e.location})` : ""}`,
+          )
+          .join("\n");
+        alert(
+          `Urządzenia w kategorii "${category.name}":\n\n${names || "Brak urządzeń"}`,
+        );
+      }
+
+      let _tplParamsModalEl = null;
+      let _tplParamsEditor = null;
+      const MAX_TEMPLATE_PARAM_KEY_SUFFIX = 10000;
+      function normalizeTemplateParamType(type) {
+        return String(type || "text")
+          .trim()
+          .toLowerCase() === "number"
+          ? "number"
+          : "text";
+      }
+      function buildUniqueTemplateParamKey(name, params, skipIdx = -1) {
+        const used = new Set(
+          params
+            .map((p, idx) =>
+              idx === skipIdx ? null : String(p.paramKey || "").trim(),
+            )
+            .filter(Boolean),
+        );
+        const base = eqParamKeyFromName(name) || "parametr";
+        let key = base;
+        let suffix = 2;
+        while (used.has(key) && suffix < MAX_TEMPLATE_PARAM_KEY_SUFFIX) {
+          key = `${base}_${suffix}`;
+          suffix++;
+        }
+        if (used.has(key))
+          throw new Error(
+            "Nie udało się wygenerować unikalnego klucza parametru",
+          );
+        return key;
+      }
+      function openTemplateParamsGridEditor(template) {
+        if (!template || _tplParamsModalEl) return;
+        _tplParamsEditor = {
+          id: template.id,
+          name: template.name,
+          params: [...(template.parameters || [])]
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+            .map((p, idx) => ({
+              paramKey: p.paramKey || p.id || `p${idx + 1}`,
+              name: p.name || "",
+              unit: p.unit || "",
+              type: normalizeTemplateParamType(p.type),
+              sortOrder: p.sortOrder ?? idx,
+            })),
+        };
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "tplParamsModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:820px"><h3>Parametry szablonu: ${escHtml(_tplParamsEditor.name)}</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap"><div style="font-size:0.82rem;color:var(--text-muted)">Kliknij wiersz lub „Edytuj", aby zmienić parametr.</div><button class="btn btn-add btn-sm" id="tplParamAddBtn" style="width:auto">+ Parametr</button></div><div class="tpl-param-table-wrap"><table class="tpl-param-table"><thead><tr><th>Parametr</th><th>Jednostka</th><th>Typ</th><th style="width:170px">Akcje</th></tr></thead><tbody id="tplParamRows"></tbody></table></div><div class="modal-actions"><button class="btn btn-ghost" id="tplParamCancelBtn">Anuluj</button><button class="btn btn-primary" id="tplParamSaveBtn" style="width:auto">Zapisz</button></div></div>`;
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) closeTemplateParamsModal();
+        });
+        overlay
+          .querySelector("#tplParamAddBtn")
+          ?.addEventListener("click", addTemplateParamRow);
+        overlay
+          .querySelector("#tplParamCancelBtn")
+          ?.addEventListener("click", closeTemplateParamsModal);
+        overlay
+          .querySelector("#tplParamSaveBtn")
+          ?.addEventListener("click", saveTemplateParamsGrid);
+        overlay
+          .querySelector("#tplParamRows")
+          ?.addEventListener("click", onTemplateParamTableClick);
+        document.body.appendChild(overlay);
+        _tplParamsModalEl = overlay;
+        renderTemplateParamsRows();
+      }
+      function onTemplateParamTableClick(event) {
+        const actionBtn = event.target.closest("button[data-action][data-idx]");
+        if (actionBtn) {
+          const idx = Number(actionBtn.getAttribute("data-idx"));
+          if (!Number.isInteger(idx) || idx < 0) return;
+          if (actionBtn.getAttribute("data-action") === "delete")
+            deleteTemplateParamRow(idx);
+          else editTemplateParamRow(idx);
+          return;
+        }
+        const row = event.target.closest("tr.tpl-param-row[data-idx]");
+        if (!row) return;
+        const idx = Number(row.getAttribute("data-idx"));
+        if (!Number.isInteger(idx) || idx < 0) return;
+        editTemplateParamRow(idx);
+      }
+      function renderTemplateParamsRows() {
+        const tbody = document.getElementById("tplParamRows");
+        if (!tbody || !_tplParamsEditor) return;
+        if (!_tplParamsEditor.params.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="4" class="tpl-param-empty">Brak parametrów. Dodaj pierwszy parametr.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = _tplParamsEditor.params
+          .map(
+            (p, idx) =>
+              `<tr class="tpl-param-row" data-idx="${idx}"><td>${escHtml(p.name || "")}</td><td>${escHtml(p.unit || "")}</td><td>${escHtml(normalizeTemplateParamType(p.type))}</td><td><button class="btn btn-edit btn-sm" style="width:auto" data-action="edit" data-idx="${idx}">Edytuj</button><button class="btn btn-danger btn-sm" style="width:auto;margin-left:0.35rem" data-action="delete" data-idx="${idx}">Usuń</button></td></tr>`,
+          )
+          .join("");
+      }
+      function addTemplateParamRow() {
+        if (!_tplParamsEditor) return;
+        const name = prompt("Nazwa parametru *", "");
+        if (name === null) return;
+        const cleanName = String(name || "").trim();
+        if (!cleanName) {
+          showError("Nazwa parametru nie może być pusta");
+          return;
+        }
+        const unit = prompt("Jednostka (opcjonalnie)", "");
+        if (unit === null) return;
+        const typeRaw = prompt("Typ (text/number)", "text");
+        if (typeRaw === null) return;
+        const key = buildUniqueTemplateParamKey(
+          cleanName,
+          _tplParamsEditor.params,
+        );
+        _tplParamsEditor.params.push({
+          paramKey: key,
+          name: cleanName,
+          unit: String(unit || "").trim(),
+          type: normalizeTemplateParamType(typeRaw),
+          sortOrder: _tplParamsEditor.params.length,
+        });
+        renderTemplateParamsRows();
+      }
+      function editTemplateParamRow(idx) {
+        if (!_tplParamsEditor) return;
+        const current = _tplParamsEditor.params[idx];
+        if (!current) return;
+        const name = prompt("Nazwa parametru *", current.name || "");
+        if (name === null) return;
+        const cleanName = String(name || "").trim();
+        if (!cleanName) {
+          showError("Nazwa parametru nie może być pusta");
+          return;
+        }
+        const unit = prompt("Jednostka (opcjonalnie)", current.unit || "");
+        if (unit === null) return;
+        const typeRaw = prompt(
+          "Typ (text/number)",
+          normalizeTemplateParamType(current.type),
+        );
+        if (typeRaw === null) return;
+        _tplParamsEditor.params[idx] = {
+          ...current,
+          paramKey:
+            current.paramKey ||
+            buildUniqueTemplateParamKey(
+              cleanName,
+              _tplParamsEditor.params,
+              idx,
+            ),
+          name: cleanName,
+          unit: String(unit || "").trim(),
+          type: normalizeTemplateParamType(typeRaw),
+        };
+        renderTemplateParamsRows();
+      }
+      function deleteTemplateParamRow(idx) {
+        if (!_tplParamsEditor) return;
+        if (!confirm("Usunąć parametr z szablonu?")) return;
+        _tplParamsEditor.params.splice(idx, 1);
+        renderTemplateParamsRows();
+      }
+      function closeTemplateParamsModal() {
+        if (_tplParamsModalEl) _tplParamsModalEl.remove();
+        _tplParamsModalEl = null;
+        _tplParamsEditor = null;
+      }
+      async function saveTemplateParamsGrid() {
+        if (!_tplParamsEditor) return;
+        const normalized = _tplParamsEditor.params
+          .map((p, idx) => ({
+            paramKey:
+              p.paramKey ||
+              buildUniqueTemplateParamKey(p.name, _tplParamsEditor.params, idx),
+            name: String(p.name || "").trim(),
+            unit: String(p.unit || "").trim(),
+            type: normalizeTemplateParamType(p.type),
+            sortOrder: idx,
+          }))
+          .filter((p) => p.name);
+        try {
+          const res = await apiFetch(
+            `/api/equipment/templates/${_tplParamsEditor.id}`,
+            {
+              method: "PATCH",
+              body: JSON.stringify({
+                name: _tplParamsEditor.name,
+                parameters: normalized,
+              }),
+            },
+          );
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd zapisu parametrów");
+            return;
+          }
+          showSuccess("Parametry szablonu zapisane");
+          closeTemplateParamsModal();
+          await loadEquipmentAdmin();
+          renderTemplateMgrRows();
+        } catch {
+          showError("Błąd zapisu parametrów");
+        }
+      }
+
+      // ─── TYPY PODZESPOŁÓW ─────────────────────────────────────────────────────
+      const CAT_LABELS = {
+        MOTOR: "Silnik",
+        INVERTER: "Falownik",
+        PLC: "PLC",
+        HMI: "HMI/Panel",
+        SENSOR: "Czujnik",
+        VALVE: "Zawór",
+        PUMP: "Pompa",
+        BEARING: "Łożysko",
+        GEARBOX: "Przekładnia",
+        RELAY: "Przekaźnik",
+        CONTACTOR: "Stycznik",
+        CIRCUIT_BREAKER: "Wyłącznik",
+        CABLE: "Kabel",
+        PRINTER: "Drukarka/Znakowarka",
+        BELT: "Taśma/Pas/Łańcuch",
+        ACTUATOR: "Siłownik",
+        KNIFE: "Nóż/Narzędzie tnące",
+        HEATER: "Grzałka/Termopara",
+        SAFETY: "Bezpieczeństwo (E-Stop)",
+        POWER_SUPPLY: "Zasilacz",
+        ENCODER: "Enkoder/Pomiar",
+        NOZZLE: "Dysza/Zraszacz",
+        OTHER: "Inne",
+      };
+      async function loadCompTypes() {
+        const q = (document.getElementById("ctSearch")?.value || "").trim();
+        const spinner = document.getElementById("ctSpinner");
+        const table = document.getElementById("ctTable");
+        const empty = document.getElementById("ctEmpty");
+        if (!spinner) return;
+        spinner.classList.add("show");
+        table.style.display = "none";
+        empty.style.display = "none";
+        try {
+          const url = q
+            ? `/api/component-types?q=${encodeURIComponent(q)}`
+            : "/api/component-types";
+          const res = await apiFetch(url);
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          const tbody = document.getElementById("ctBody");
+          tbody.innerHTML = "";
+          if (!data.length) {
+            empty.style.display = "block";
+            return;
+          }
+          data.forEach((t) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td style="color:var(--text-muted);font-size:0.8rem">${t.id}</td><td><strong>${escHtml(t.name)}</strong></td><td style="font-size:0.82rem">${escHtml(CAT_LABELS[t.category] || t.category || "—")}</td><td style="font-size:0.85rem">${escHtml(t.manufacturer || "—")}</td><td style="font-size:0.85rem">${escHtml(t.model || "—")}</td><td style="text-align:center">${t._count?.components ?? 0}</td><td><button class="btn btn-edit btn-sm" onclick="openEditCtModal(${t.id},'${escAttr(t.name)}','${escAttr(t.category || "")}','${escAttr(t.manufacturer || "")}','${escAttr(t.model || "")}')">✏️ Edytuj</button><button class="btn btn-danger btn-sm" style="margin-left:0.3rem" onclick="deleteCt(${t.id},'${escAttr(t.name)}',${t._count?.components ?? 0})">🗑️</button></td>`;
+            tbody.appendChild(tr);
+          });
+          table.style.display = "table";
+        } catch {
+          showError("Błąd pobierania typów");
+        } finally {
+          spinner.classList.remove("show");
+        }
+      }
+      let _ctModalEl = null;
+      function openEditCtModal(id, name, category, manufacturer, model) {
+        if (_ctModalEl) return;
+        const catOpts = Object.entries(CAT_LABELS)
+          .map(
+            ([v, l]) =>
+              `<option value="${v}" ${v === category ? "selected" : ""}>${l}</option>`,
+          )
+          .join("");
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay open";
+        overlay.id = "ctModal";
+        overlay.innerHTML = `<div class="modal-box" style="max-width:480px"><h3>Edytuj typ podzespołu</h3><div class="form-group"><label>Nazwa *</label><input type="text" id="ctEditName" value="${escAttr(name)}" /></div><div class="form-group"><label>Kategoria</label><select id="ctEditCat">${catOpts}</select></div><div class="form-group"><label>Producent</label><input type="text" id="ctEditManuf" value="${escAttr(manufacturer)}" /></div><div class="form-group"><label>Model</label><input type="text" id="ctEditModel" value="${escAttr(model)}" /></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeCtModal()">Anuluj</button><button class="btn btn-primary" style="width:auto" onclick="updateCt(${id})">Zapisz</button></div></div>`;
+        document.body.appendChild(overlay);
+        _ctModalEl = overlay;
+      }
+      function closeCtModal() {
+        if (_ctModalEl) {
+          _ctModalEl.remove();
+          _ctModalEl = null;
+        }
+      }
+      async function updateCt(id) {
+        const name = document.getElementById("ctEditName").value.trim();
+        if (!name) {
+          showError("Nazwa jest wymagana");
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/component-types/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name,
+              category: document.getElementById("ctEditCat").value,
+              manufacturer:
+                document.getElementById("ctEditManuf").value.trim() || null,
+              model:
+                document.getElementById("ctEditModel").value.trim() || null,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Typ zaktualizowany");
+          closeCtModal();
+          loadCompTypes();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+      async function deleteCt(id, name, usedCount) {
+        const warn =
+          usedCount > 0
+            ? `\n\n⚠️ Używany przez ${usedCount} podzespołów. Same dane pozostaną.`
+            : "";
+        if (!confirm(`Usunąć typ „${name}"?${warn}`)) return;
+        try {
+          const res = await apiFetch(`/api/component-types/${id}`, {
+            method: "DELETE",
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.error || "Błąd");
+            return;
+          }
+          showSuccess("Typ usunięty");
+          loadCompTypes();
+        } catch {
+          showError("Błąd połączenia");
+        }
+      }
+    </script>
+  </body>
+</html>

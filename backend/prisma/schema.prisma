@@ -1,0 +1,277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 Int      @id @default(autoincrement())
+  email              String   @unique
+  password           String?
+  name               String?
+  role               String   @default("USER")
+  permissions        String   @default("{}")
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Hall {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lines       Line[]
+  credentials Credential[]
+}
+
+model Line {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  hall        Hall      @relation(fields: [hallId], references: [id], onDelete: Cascade)
+  hallId      Int
+  machines    Machine[]
+  credentials Credential[]
+}
+
+model Credential {
+  id         Int      @id @default(autoincrement())
+  name       String
+  objectType String
+  notes      String?
+  hallIds    Int[]    @default([])
+  lineIds    Int[]    @default([])
+  hallId     Int?
+  lineId     Int?
+  hall       Hall?    @relation(fields: [hallId], references: [id], onDelete: SetNull)
+  line       Line?    @relation(fields: [lineId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  accesses   CredentialAccess[]
+}
+
+model CredentialAccess {
+  id           Int        @id @default(autoincrement())
+  accessLevel  String
+  login        String
+  password     String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  credentialId Int
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Machine {
+  id           Int      @id @default(autoincrement())
+  name         String
+  manufacturer String?
+  model        String?
+  serialNumber String?  @unique
+  yearOfManuf  Int?
+  description  String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  line         Line        @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  lineId       Int
+  components   Component[]
+  documents    Document[]
+  photos       Photo[]
+  machineDocTypeAssignments MachineDocumentTypeAssignment[]
+}
+
+/// Globalny typ podzespołu – biblioteka (np. "Falownik Danfoss VLT 2800")
+model ComponentType {
+  id           Int        @id @default(autoincrement())
+  name         String
+  category     String     @default("OTHER")
+  manufacturer String?
+  model        String?
+  description  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  documents    ComponentTypeDocument[]
+  components   Component[]
+}
+
+/// Dokument przypisany do globalnego typu podzespołu (manual, DTR)
+model ComponentTypeDocument {
+  id              Int           @id @default(autoincrement())
+  name            String
+  url             String
+  description     String?
+  createdAt       DateTime      @default(now())
+  componentType   ComponentType @relation(fields: [componentTypeId], references: [id], onDelete: Cascade)
+  componentTypeId Int
+}
+
+model Component {
+  id              Int            @id @default(autoincrement())
+  name            String
+  category        String         @default("OTHER")
+  manufacturer    String?
+  model           String?
+  serialNumber    String?
+  description     String?
+  notes           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  machine         Machine        @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  machineId       Int
+  componentType   ComponentType? @relation(fields: [componentTypeId], references: [id], onDelete: SetNull)
+  componentTypeId Int?
+  parameters      Parameter[]
+  documents       Document[]
+  photos          Photo[]
+  globalManualAssignments GlobalComponentManualAssignment[]
+}
+
+model Parameter {
+  id          Int       @id @default(autoincrement())
+  name        String
+  value       String
+  unit        String?
+  sortOrder   Int       @default(0)
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  componentId Int
+}
+
+model Document {
+  id          Int        @id @default(autoincrement())
+  name        String
+  url         String
+  description String?
+  createdAt   DateTime   @default(now())
+  machine     Machine?   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  machineId   Int?
+  component   Component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  componentId Int?
+}
+
+model Photo {
+  id          Int        @id @default(autoincrement())
+  caption     String?
+  url         String
+  createdAt   DateTime   @default(now())
+  machine     Machine?   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  machineId   Int?
+  component   Component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  componentId Int?
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  createdAt  DateTime @default(now())
+  userId     Int?
+  userEmail  String
+  action     String
+  entity     String
+  entityName String?
+  details    String?
+}
+
+/// Globalny typ dokumentu maszyny (np. "Handtmann VF 630 – lista błędów")
+model MachineDocumentType {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  url         String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  machines    MachineDocumentTypeAssignment[]
+}
+
+/// Powiązanie globalnego dokumentu z konkretną maszyną
+model MachineDocumentTypeAssignment {
+  id                    Int                 @id @default(autoincrement())
+  machine               Machine             @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  machineId             Int
+  machineDocumentType   MachineDocumentType @relation(fields: [machineDocumentTypeId], references: [id], onDelete: Cascade)
+  machineDocumentTypeId Int
+  @@unique([machineId, machineDocumentTypeId])
+}
+
+/// Globalny manual podzespołu (plik współdzielony między wieloma podzespołami)
+model GlobalComponentManual {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  url         String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  components  GlobalComponentManualAssignment[]
+}
+
+/// Powiązanie globalnego manuala z konkretnym podzespołem
+model GlobalComponentManualAssignment {
+  id             Int                   @id @default(autoincrement())
+  component      Component             @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  componentId    Int
+  globalManual   GlobalComponentManual @relation(fields: [globalManualId], references: [id], onDelete: Cascade)
+  globalManualId Int
+
+  @@unique([componentId, globalManualId])
+}
+
+model EquipmentCategory {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  templates   EquipmentTemplate[]
+  equipment   Equipment[]
+}
+
+model EquipmentTemplate {
+  id         Int      @id @default(autoincrement())
+  category   EquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId Int
+  name       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  parameters EquipmentTemplateParameter[]
+  equipment  Equipment[]
+}
+
+model EquipmentTemplateParameter {
+  id         Int      @id @default(autoincrement())
+  template   EquipmentTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  templateId Int
+  paramKey   String
+  name       String
+  unit       String?
+  type       String   @default("text")
+  sortOrder  Int      @default(0)
+
+  @@unique([templateId, paramKey])
+}
+
+model Equipment {
+  id         Int      @id @default(autoincrement())
+  category   EquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId Int
+  template   EquipmentTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  templateId Int
+  name       String
+  location   String?
+  parameters Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AppLog {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  level     String
+  message   String
+  meta      Json?
+}

@@ -1,0 +1,2740 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Baza maszyn – UR</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* Feature #4: hint podzespołów w wynikach wyszukiwania */
+      .sr-comp-hint {
+        display: block;
+        font-size: 0.72rem;
+        color: #8b5cf6;
+        margin-top: 0.1rem;
+      }
+      .sr-doc-hint {
+        display: block;
+        font-size: 0.72rem;
+        color: #f59e0b;
+        margin-top: 0.1rem;
+      }
+
+      /* ─── LOGINY I HASŁA ──────────────────────────────────────────────────── */
+      .cred-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 0.6rem;
+        overflow: hidden;
+      }
+      .cred-card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 0.75rem;
+        background: var(--surface2);
+        flex-wrap: wrap;
+      }
+      .cred-card-name {
+        font-weight: 700;
+        font-size: 0.95rem;
+        flex: 1;
+      }
+      .cred-card-meta {
+        font-size: 0.73rem;
+        color: var(--text-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        flex: 1 0 100%;
+        line-height: 1.3;
+      }
+      .cred-card-meta-row {
+        display: block;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+      .cred-card-meta-item {
+        display: inline;
+      }
+      .cred-card-meta-sep {
+        color: var(--text-muted);
+      }
+      .cred-card-meta-label {
+        color: var(--text);
+        font-weight: 600;
+        margin-right: 0.25rem;
+      }
+      .cred-badge-type {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: rgba(59, 130, 246, 0.15);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.25);
+        white-space: nowrap;
+      }
+      [data-theme="light"] .cred-badge-type {
+        background: rgba(37, 99, 235, 0.1);
+        color: #1e40af;
+        border-color: rgba(37, 99, 235, 0.2);
+      }
+      .cred-access-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.75rem;
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .cred-access-level {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent);
+        min-width: 72px;
+        flex-shrink: 0;
+      }
+      .cred-field {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.25rem 0.5rem;
+        font-size: 0.82rem;
+        flex: 1;
+        min-width: 130px;
+      }
+      .cred-field-label {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+        flex-shrink: 0;
+      }
+      .cred-field-value {
+        font-family: "Courier New", monospace;
+        font-size: 0.85rem;
+        word-break: break-all;
+        flex: 1;
+      }
+      .cred-note {
+        margin: 0.5rem 0.75rem 0;
+        padding: 0.45rem 0.55rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        white-space: pre-wrap;
+      }
+      .cred-multi-hint {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+      }
+      .form-group textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        padding: 0.6rem 0.9rem;
+        font-size: 0.95rem;
+        min-height: 86px;
+        resize: vertical;
+      }
+      .form-group textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+      .eq-param-grid {
+        padding: 0.5rem 0.75rem;
+        border-top: 1px solid var(--border);
+      }
+      .eq-param-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+      }
+      .eq-param-table th,
+      .eq-param-table td {
+        border: 1px solid var(--border);
+        padding: 0.35rem 0.5rem;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .eq-param-table th {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        background: var(--surface2);
+        font-weight: 600;
+      }
+      .eq-param-unit {
+        display: block;
+        margin-top: 0.2rem;
+        font-size: 0.76rem;
+        color: var(--text-muted);
+      }
+      .eq-param-value-unit {
+        margin-left: 0.25rem;
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+      .eq-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-left: auto;
+      }
+    </style>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const theme = saved || (prefersDark ? "dark" : "light");
+        if (theme === "light")
+          document.documentElement.setAttribute("data-theme", "light");
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div class="brand">
+        <span>🏭 UR</span>
+        <button
+          class="theme-toggle"
+          title="Zmień motyw"
+          onclick="
+            const html = document.documentElement;
+            const isLight = html.getAttribute('data-theme') === 'light';
+            if (isLight) {
+              html.removeAttribute('data-theme');
+              localStorage.setItem('theme', 'dark');
+            } else {
+              html.setAttribute('data-theme', 'light');
+              localStorage.setItem('theme', 'light');
+            }
+          "
+        >
+          <span class="icon-dark">🌙</span>
+          <span class="icon-light">☀️</span>
+        </button>
+      </div>
+      <div class="navbar-credit">Zaprojektował i stworzył Paweł Kaprian</div>
+      <div class="nav-user" id="navUser" style="display: none">
+        <span id="navEmail" style="font-size: 0.8rem"></span>
+        <span id="navBadge" class="badge"></span>
+        <a id="navAdmin" href="admin.html" style="display: none">Admin</a>
+        <a onclick="openChangePassword()" style="cursor: pointer"
+          >Zmień hasło</a
+        >
+        <a onclick="logout()" style="cursor: pointer">Wyloguj</a>
+      </div>
+    </nav>
+
+    <!-- Search -->
+    <div
+      class="search-wrap"
+      style="display: flex; align-items: center; gap: 0.5rem"
+    >
+      <span class="search-icon" style="flex-shrink: 0">🔍</span>
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Szukaj maszyny, producenta, modelu, podzespołu…"
+        autocomplete="off"
+        style="flex: 1; min-width: 0"
+      />
+      <button
+        id="searchClearBtn"
+        class="btn btn-ghost btn-sm"
+        style="display: none; flex-shrink: 0; width: auto"
+        onclick="clearSearch()"
+      >
+        ✕ Wyczyść
+      </button>
+    </div>
+
+    <!-- Pasek akcji (zaznacz / bulk) -->
+    <div
+      id="actionBar"
+      style="
+        padding: 0.4rem 1rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        min-height: 40px;
+      "
+    >
+      <button
+        id="selectModeBtn"
+        class="btn btn-edit btn-sm"
+        onclick="enterSelectMode()"
+        style="display: none; width: auto"
+      >
+        ☑ Zaznacz maszyny
+      </button>
+      <div
+        id="bulkActions"
+        style="
+          display: none;
+          align-items: center;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+          width: 100%;
+        "
+      >
+        <span id="bulkCount" style="font-size: 0.9rem; color: var(--text-muted)"
+          >Zaznaczono: 0</span
+        >
+        <button
+          class="btn btn-edit btn-sm"
+          onclick="bulkSelectAll()"
+          style="width: auto"
+        >
+          Zaznacz wszystkie
+        </button>
+        <button
+          class="btn btn-ghost btn-sm"
+          onclick="exitSelectMode()"
+          style="width: auto"
+        >
+          ✕ Anuluj
+        </button>
+        <button
+          class="btn btn-primary btn-sm"
+          onclick="openBulkMoveModal()"
+          id="bulkMoveBtn"
+          disabled
+          style="width: auto"
+        >
+          ↔ Przenieś zaznaczone
+        </button>
+        <button
+          class="btn btn-del btn-sm"
+          onclick="deleteSelectedMachines()"
+          id="bulkDeleteBtn"
+          disabled
+          style="width: auto"
+        >
+          🗑 Usuń zaznaczone
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ LOGINY I HASŁA ══════════════════════════════════════════════════════ -->
+    <div id="credSection" style="display: none">
+      <div class="acc-hall" id="credAccordionHall">
+        <div
+          class="acc-hall-header"
+          id="credHeader"
+          onclick="toggleCredSection()"
+        >
+          <span class="acc-toggle" id="credToggle">▶</span>
+          <span class="hall-name" style="color: var(--accent)"
+            >🔑 LOGINY I HASŁA</span
+          >
+          <span class="hall-count" id="credCount"></span>
+          <button
+            id="credAddBtn"
+            class="btn btn-add btn-sm"
+            style="display: none; margin-left: auto"
+            onclick="
+              event.stopPropagation();
+              openAddCredentialModal();
+            "
+          >
+            + Dodaj wpis
+          </button>
+        </div>
+
+        <div class="acc-hall-body" id="credBody">
+          <!-- Filtry -->
+          <div
+            style="
+              padding: 0.6rem 0.75rem;
+              border-bottom: 1px solid var(--border);
+              display: flex;
+              flex-wrap: wrap;
+              gap: 0.5rem;
+              align-items: flex-end;
+            "
+          >
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 120px"
+            >
+              <label style="font-size: 0.73rem">Hala</label>
+              <select
+                id="credFilterHall"
+                onchange="onCredFilterHallChange()"
+                style="font-size: 0.82rem; padding: 0.3rem 0.5rem"
+              >
+                <option value="">Wszystkie</option>
+              </select>
+            </div>
+
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 120px"
+            >
+              <label style="font-size: 0.73rem">Linia</label>
+              <select
+                id="credFilterLine"
+                style="font-size: 0.82rem; padding: 0.3rem 0.5rem"
+              >
+                <option value="">Wszystkie</option>
+              </select>
+            </div>
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 110px"
+            >
+              <label style="font-size: 0.73rem">Typ obiektu</label>
+              <select
+                id="credFilterType"
+                style="font-size: 0.82rem; padding: 0.3rem 0.5rem"
+              >
+                <option value="">Wszystkie</option>
+              </select>
+            </div>
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 140px"
+            >
+              <label style="font-size: 0.73rem">Szukaj w</label>
+              <select
+                id="credSearchField"
+                style="font-size: 0.82rem; padding: 0.3rem 0.5rem"
+              >
+                <option value="all">Wszystkie pola</option>
+                <option value="name">Nazwa obiektu</option>
+                <option value="objectType">Typ obiektu</option>
+                <option value="notes">Uwagi</option>
+                <option value="login">Login</option>
+                <option value="password">Hasło</option>
+                <option value="accessLevel">Kategoria loginów</option>
+              </select>
+            </div>
+            <div
+              class="form-group"
+              style="margin: 0; flex: 2; min-width: 180px"
+            >
+              <label style="font-size: 0.73rem">Wyszukiwanie</label>
+              <input
+                type="text"
+                id="credSearchInput"
+                placeholder="np. szafa, technik, gyro"
+                style="font-size: 0.82rem; padding: 0.3rem 0.5rem"
+              />
+            </div>
+            <button
+              class="btn btn-ghost btn-sm"
+              style="align-self: flex-end; white-space: nowrap"
+              onclick="clearCredFilters()"
+            >
+              Wyczyść
+            </button>
+          </div>
+          <!-- Lista wpisów -->
+          <div id="credList" style="padding: 0.5rem 0.75rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ URZĄDZENIA ═══════════════════════════════════════════════════════════ -->
+    <div id="equipmentSection" style="display: none">
+      <div class="acc-hall" id="equipmentAccordionHall">
+        <div
+          class="acc-hall-header"
+          id="equipmentHeader"
+          onclick="toggleEquipmentSection()"
+        >
+          <span class="acc-toggle">▶</span>
+          <span class="hall-name" style="color: var(--accent)"
+            >⚙️ URZĄDZENIA</span
+          >
+          <span class="hall-count" id="equipmentCount"></span>
+          <button
+            id="equipmentAddBtn"
+            class="btn btn-add btn-sm"
+            style="display: none; margin-left: auto"
+            onclick="
+              event.stopPropagation();
+              openAddEquipmentModal();
+            "
+          >
+            + Dodaj urządzenie
+          </button>
+        </div>
+        <div class="acc-hall-body" id="equipmentBody">
+          <div id="equipmentList" style="padding: 0.5rem 0.75rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div id="content">
+      <div id="spinner" class="spinner show">Ładowanie…</div>
+      <div id="accordion" class="accordion" style="display: none"></div>
+      <div id="searchResults" style="display: none"></div>
+    </div>
+
+    <!-- Modal -->
+    <div
+      class="modal-overlay"
+      id="modal"
+      onclick="if (event.target === this) closeModal();"
+    >
+      <div class="modal-box">
+        <h3 id="modalTitle"></h3>
+        <div id="modalBody"></div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeModal()">Anuluj</button>
+          <button class="btn btn-primary" id="modalConfirm" style="width: auto">
+            Zapisz
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="prevent-swipe-back.js"></script>
+    <script>
+      // ─── Auth ──────────────────────────────────────────────────────────────
+      const token = localStorage.getItem("token");
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+      if (!token || !user) {
+        location.href = "login.html";
+      }
+
+      const isAdmin = user && user.role === "ADMIN";
+      function escHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      function escAttr(s) {
+        return String(s ?? "")
+          .replace(/'/g, "&#39;")
+          .replace(/"/g, "&quot;");
+      }
+
+      const navUser = document.getElementById("navUser");
+      navUser.style.display = "flex";
+      document.getElementById("navEmail").textContent = user.email;
+      const badge = document.getElementById("navBadge");
+      badge.textContent = user.role;
+      badge.className = "badge " + (isAdmin ? "badge-admin" : "badge-user");
+      if (isAdmin) document.getElementById("navAdmin").style.display = "inline";
+
+      function clearSessionData() {
+        const theme = localStorage.getItem("theme");
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (theme !== null) localStorage.setItem("theme", theme);
+      }
+
+      async function logout() {
+        try {
+          await fetch("/api/logout", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+        } catch {}
+        clearSessionData();
+        location.href = "login.html";
+      }
+
+      // ─── Granularne uprawnienia ────────────────────────────────────────────
+      let perms = {};
+
+      async function loadPerms() {
+        if (isAdmin) {
+          perms = {
+            canAddPhotos: true,
+            canAddDocuments: true,
+            canAddComponents: true,
+            canEditMachines: true,
+            canAddMachines: true,
+            canManageEquipment: true,
+          };
+          return;
+        }
+        try {
+          const res = await fetch("/api/me", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            try {
+              perms = JSON.parse(data.permissions || "{}");
+            } catch {
+              perms = {};
+            }
+          }
+        } catch {
+          perms = {};
+        }
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+            ...(opts.headers || {}),
+          },
+        });
+        if (res.status === 401) {
+          clearSessionData();
+          location.replace("login.html?reason=expired");
+          throw new Error("Sesja wygasła");
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Błąd serwera");
+        return data;
+      }
+
+      // ─── Data ──────────────────────────────────────────────────────────────
+      let hallsData = [];
+
+      async function loadData() {
+        try {
+          await loadPerms();
+          hallsData = await api("/api/halls");
+          renderAccordion();
+          if (isAdmin)
+            document.getElementById("selectModeBtn").style.display =
+              "inline-flex";
+
+          // Załaduj moduł Loginy i Hasła (niezależnie od hal)
+          await loadCredentials();
+          await loadEquipment();
+
+          // Feature: przywróć wyszukiwanie po powrocie z maszyny
+          const savedSearch = sessionStorage.getItem("hallsSearch");
+          if (savedSearch) {
+            searchInput.value = savedSearch;
+            document.getElementById("searchClearBtn").style.display =
+              "inline-flex";
+            accordion.style.display = "none";
+            searchResults.style.display = "block";
+            searchResults.innerHTML =
+              '<div class="spinner show" style="display:block;padding:1.5rem;text-align:center;color:var(--text-muted)">Szukam…</div>';
+            doSearch(savedSearch);
+          }
+        } catch (err) {
+          document.getElementById("spinner").innerHTML =
+            '<p style="color:var(--danger)">Błąd ładowania: ' +
+            escHtml(err.message) +
+            "</p>";
+        }
+      }
+
+      // ─── Zapamiętaj stan otwarcia akordeonu ───────────────────────────────
+      function getOpenState() {
+        const openHalls = new Set();
+        const openLines = new Set();
+        document
+          .querySelectorAll(".acc-hall-header.open .hall-name")
+          .forEach((el) => openHalls.add(el.textContent));
+        document
+          .querySelectorAll(".acc-line-header.open .line-name")
+          .forEach((el) => openLines.add(el.textContent));
+        return { openHalls, openLines };
+      }
+
+      // ─── Accordion ────────────────────────────────────────────────────────
+      function renderAccordion(openState) {
+        const el = document.getElementById("accordion");
+        const spinner = document.getElementById("spinner");
+        spinner.classList.remove("show");
+
+        const openHalls = openState?.openHalls ?? new Set();
+        const openLines = openState?.openLines ?? new Set();
+
+        if (hallsData.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">🏭</div><p>Brak hal. ' +
+            (isAdmin
+              ? '<button class="btn btn-add btn-sm" onclick="addHall()">+ Dodaj halę</button>'
+              : "Skontaktuj się z administratorem.") +
+            "</p></div>";
+          el.style.display = "block";
+          return;
+        }
+
+        el.innerHTML = "";
+
+        hallsData.forEach((hall) => {
+          const hallOpen = openHalls.has(hall.name);
+          const hallDiv = document.createElement("div");
+          hallDiv.className = "acc-hall";
+          hallDiv.innerHTML = buildHallHTML(hall, hallOpen, openLines);
+          el.appendChild(hallDiv);
+        });
+
+        if (isAdmin) {
+          const addHallBtn = document.createElement("div");
+          addHallBtn.style.cssText =
+            "padding:0.75rem 1rem; border-top:1px solid var(--border)";
+          addHallBtn.innerHTML =
+            '<button class="btn btn-add btn-sm" onclick="addHall()">+ Dodaj halę</button>';
+          el.appendChild(addHallBtn);
+        }
+
+        el.style.display = "block";
+        el.querySelectorAll(".acc-hall-header").forEach((h) => {
+          h.addEventListener("click", (e) => {
+            if (!e.target.closest("button")) toggleAccordion(h, "hall");
+          });
+        });
+        el.querySelectorAll(".acc-line-header").forEach((l) => {
+          l.addEventListener("click", (e) => {
+            if (!e.target.closest("button")) toggleAccordion(l, "line");
+          });
+        });
+      }
+
+      function buildHallHTML(hall, open, openLines) {
+        const linesCount = hall.lines.length;
+        const machinesCount = hall.lines.reduce(
+          (s, l) => s + l.machines.length,
+          0,
+        );
+        const adminBtns = isAdmin
+          ? `
+        <button class="btn btn-edit btn-sm" onclick="editHall(${hall.id},'${escAttr(hall.name)}','${escAttr(hall.description || "")}')">✏️</button>
+        <button class="btn btn-del btn-sm" onclick="deleteHall(${hall.id},'${escAttr(hall.name)}')">🗑️</button>`
+          : "";
+
+        let linesHTML = "";
+        hall.lines.forEach((line) => {
+          const lineOpen = openLines ? openLines.has(line.name) : false;
+          linesHTML += buildLineHTML(hall.id, line, lineOpen);
+        });
+        const addLineBtn = isAdmin
+          ? `<div class="admin-row" style="padding:0.4rem 0.5rem">
+        <button class="btn btn-add btn-sm" onclick="addLine(${hall.id})">+ Linia</button></div>`
+          : "";
+
+        return `
+        <div class="acc-hall-header ${open ? "open" : ""}">
+          <span class="acc-toggle">▶</span>
+          <span class="hall-name">${escHtml(hall.name)}</span>
+          <span class="hall-count">${linesCount} linii · ${machinesCount} maszyn</span>
+          ${adminBtns}
+        </div>
+        <div class="acc-hall-body ${open ? "open" : ""}">
+          ${linesHTML}
+          ${addLineBtn}
+        </div>`;
+      }
+
+      function buildLineHTML(hallId, line, open) {
+        const adminBtns = isAdmin
+          ? `
+        <button class="btn btn-edit btn-sm" onclick="editLine(${hallId},${line.id},'${escAttr(line.name)}','${escAttr(line.description || "")}')">✏️</button>
+        <button class="btn btn-del btn-sm" onclick="deleteLine(${hallId},${line.id},'${escAttr(line.name)}')">🗑️</button>`
+          : "";
+
+        let machinesHTML = "";
+        line.machines.forEach((m) => {
+          const sub = [m.manufacturer, m.model, m.serialNumber]
+            .filter(Boolean)
+            .join(" · ");
+          const moveBtn = isAdmin
+            ? `<button class="btn btn-edit btn-sm" style="flex-shrink:0;margin-left:0.4rem"
+               onclick="event.preventDefault();event.stopPropagation();moveMachine(${m.id},'${escAttr(m.name)}')">↔ Przenieś</button>`
+            : "";
+          const checkbox = isAdmin
+            ? `<input type="checkbox" class="machine-select-cb" data-id="${m.id}"
+               style="display:${selectMode ? "inline-block" : "none"};width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;cursor:pointer;margin-right:0.3rem"
+               onclick="event.stopPropagation();updateBulkCount()">`
+            : "";
+          machinesHTML += `<div style="display:flex;align-items:center;margin-bottom:0.4rem">
+          ${checkbox}
+          <a class="machine-card" href="machine.html?id=${m.id}" style="flex:1;margin-bottom:0"
+             onclick="if(selectMode){event.preventDefault();event.stopPropagation();toggleMachineSelect(${m.id})}">
+            <span class="mc-icon">⚙️</span>
+            <span class="mc-info">
+              <span class="mc-name">${escHtml(m.name)}</span>
+              ${sub ? `<span class="mc-sub">${escHtml(sub)}</span>` : ""}
+            </span>
+            <span class="mc-arrow">›</span>
+          </a>
+          <span class="move-btn-wrap" style="${selectMode ? "display:none" : ""}">${moveBtn}</span>
+        </div>`;
+        });
+
+        const addMachineBtn =
+          isAdmin || perms.canAddMachines
+            ? `<div class="admin-row">
+        <button class="btn btn-add btn-sm" onclick="addMachine(${line.id})">+ Maszyna</button></div>`
+            : "";
+
+        return `
+        <div class="acc-line">
+          <div class="acc-line-header ${open ? "open" : ""}">
+            <span class="acc-toggle">▶</span>
+            <span class="line-name">${escHtml(line.name)}</span>
+            <span class="hall-count" style="font-size:0.75rem">${line.machines.length} masz.</span>
+            ${adminBtns}
+          </div>
+          <div class="acc-line-body ${open ? "open" : ""}">
+            ${machinesHTML || '<div style="padding:0.5rem;color:var(--text-muted);font-size:0.85rem">Brak maszyn</div>'}
+            ${addMachineBtn}
+          </div>
+        </div>`;
+      }
+
+      function toggleAccordion(header, type) {
+        const body = header.nextElementSibling;
+        const isOpen = header.classList.contains("open");
+        header.classList.toggle("open", !isOpen);
+        body.classList.toggle("open", !isOpen);
+      }
+
+      // ─── Search (FEATURE #4) ───────────────────────────────────────────────
+      // Wyszukiwanie uderza w backend /api/machines/search?q=
+      // który obsługuje też podzespoły i typy podzespołów.
+      const searchInput = document.getElementById("searchInput");
+      const accordion = document.getElementById("accordion");
+      const searchResults = document.getElementById("searchResults");
+      let _searchDebounce = null;
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim();
+        sessionStorage.setItem("hallsSearch", q);
+        document.getElementById("searchClearBtn").style.display = q
+          ? "inline-flex"
+          : "none";
+        if (!q) {
+          accordion.style.display = "block";
+          searchResults.style.display = "none";
+          sessionStorage.removeItem("hallsSearch");
+          return;
+        }
+        accordion.style.display = "none";
+        searchResults.style.display = "block";
+        searchResults.innerHTML =
+          '<div class="spinner show" style="display:block;padding:1.5rem;text-align:center;color:var(--text-muted)">Szukam…</div>';
+
+        clearTimeout(_searchDebounce);
+        _searchDebounce = setTimeout(() => doSearch(q), 300);
+      });
+
+      function clearSearch() {
+        searchInput.value = "";
+        sessionStorage.removeItem("hallsSearch");
+        accordion.style.display = "block";
+        searchResults.style.display = "none";
+        document.getElementById("searchClearBtn").style.display = "none";
+      }
+
+      async function doSearch(q) {
+        try {
+          const results = await api(
+            `/api/machines/search?q=${encodeURIComponent(q)}`,
+          );
+          fetch("/api/metrics", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({
+              event: "search_query",
+              data: {
+                query: q,
+                resultsCount: results.length,
+              },
+            }),
+          }).catch(() => {});
+          if (results.length === 0) {
+            searchResults.innerHTML =
+              '<div class="empty-state"><div class="empty-icon">🔍</div><p>Brak wyników</p></div>';
+            return;
+          }
+
+          searchResults.innerHTML =
+            '<div class="search-results">' +
+            results
+              .map((m) => {
+                // Hint — pasujące podzespoły (pole matchedComponents z backendu)
+                const compHint = m.matchedComponents?.length
+                  ? `<span class="sr-comp-hint">🔩 ${m.matchedComponents
+                      .map(
+                        (c) =>
+                          escHtml(c.name) +
+                          (c.manufacturer
+                            ? " · " + escHtml(c.manufacturer)
+                            : ""),
+                      )
+                      .join(", ")}</span>`
+                  : "";
+
+                // Hint — pasujące dokumenty (pole matchedDocs z backendu)
+                const docHint = m.matchedDocs?.length
+                  ? `<span class="sr-doc-hint">📄 ${m.matchedDocs.map((n) => escHtml(n)).join(", ")}</span>`
+                  : "";
+
+                const checkbox = isAdmin
+                  ? `<input type="checkbox" class="machine-select-cb" data-id="${m.id}"
+                   style="display:${selectMode ? "inline-block" : "none"};width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;cursor:pointer;margin-right:0.3rem"
+                   onclick="event.stopPropagation();updateBulkCount()">`
+                  : "";
+
+                return `<div style="display:flex;align-items:center">
+              ${checkbox}
+              <a class="search-result-item" href="machine.html?id=${m.id}" style="flex:1"
+                 onclick="if(selectMode){event.preventDefault();event.stopPropagation();toggleMachineSelect(${m.id})}">
+                <span style="font-size:1.2rem">⚙️</span>
+                <span class="sr-info">
+                  <span class="sr-name">${escHtml(m.name)}</span>
+                  <span class="sr-path">${escHtml(m.line.hall.name)} › ${escHtml(m.line.name)}${m.manufacturer ? " · " + escHtml(m.manufacturer) : ""}${compHint}${docHint}</span>
+                </span>
+                <span style="color:var(--accent)">›</span>
+              </a>
+            </div>`;
+              })
+              .join("") +
+            "</div>";
+        } catch (err) {
+          searchResults.innerHTML = `<div class="empty-state"><p style="color:var(--danger)">Błąd: ${escHtml(err.message)}</p></div>`;
+        }
+      }
+
+      // ─── Modal helper ──────────────────────────────────────────────────────
+      let modalAction = null;
+      function openModal(title, bodyHTML, action) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalBody").innerHTML = bodyHTML;
+        modalAction = action;
+        document.getElementById("modalConfirm").onclick = () =>
+          modalAction && modalAction();
+        document.getElementById("modal").classList.add("open");
+      }
+      function closeModal() {
+        document.getElementById("modal").classList.remove("open");
+        modalAction = null;
+      }
+
+      function fieldHTML(
+        id,
+        label,
+        type = "text",
+        value = "",
+        placeholder = "",
+        required = false,
+      ) {
+        return `<div class="form-group">
+        <label for="${id}">${label}${required ? " *" : ""}</label>
+        <input type="${type}" id="${id}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}" ${required ? "required" : ""} />
+      </div>`;
+      }
+
+      // ─── Helper: odśwież dane zachowując stan akordeonu ───────────────────
+      async function reloadKeepingState() {
+        const state = getOpenState();
+        await loadPerms();
+        hallsData = await api("/api/halls");
+        renderAccordion(state);
+        await loadEquipment();
+        if (isAdmin)
+          document.getElementById("selectModeBtn").style.display =
+            "inline-flex";
+      }
+
+      // ─── Admin: Hall CRUD ──────────────────────────────────────────────────
+      function addHall() {
+        openModal(
+          "Dodaj halę",
+          fieldHTML(
+            "fName",
+            "Nazwa hali",
+            "text",
+            "",
+            "np. Hala A – Produkcja",
+            true,
+          ) + fieldHTML("fDesc", "Opis (opcjonalnie)", "text", "", ""),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            if (!name) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              await api("/api/halls", {
+                method: "POST",
+                body: JSON.stringify({
+                  name,
+                  description: document.getElementById("fDesc").value.trim(),
+                }),
+              });
+              closeModal();
+              await reloadKeepingState();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function editHall(id, name, desc) {
+        openModal(
+          "Edytuj halę",
+          fieldHTML("fName", "Nazwa hali", "text", name, "", true) +
+            fieldHTML("fDesc", "Opis", "text", desc, ""),
+          async () => {
+            const newName = document.getElementById("fName").value.trim();
+            if (!newName) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              await api(`/api/halls/${id}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                  name: newName,
+                  description: document.getElementById("fDesc").value.trim(),
+                }),
+              });
+              closeModal();
+              await reloadKeepingState();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      async function deleteHall(id, name) {
+        if (!confirm(`Usunąć halę "${name}" i WSZYSTKIE jej linie i maszyny?`))
+          return;
+        try {
+          await api(`/api/halls/${id}`, { method: "DELETE" });
+          await reloadKeepingState();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Admin: Line CRUD ──────────────────────────────────────────────────
+      function addLine(hallId) {
+        openModal(
+          "Dodaj linię",
+          fieldHTML(
+            "fName",
+            "Nazwa linii",
+            "text",
+            "",
+            "np. Linia 1 – Tłocznia",
+            true,
+          ) + fieldHTML("fDesc", "Opis (opcjonalnie)", "text", "", ""),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            if (!name) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              await api(`/api/halls/${hallId}/lines`, {
+                method: "POST",
+                body: JSON.stringify({
+                  name,
+                  description: document.getElementById("fDesc").value.trim(),
+                }),
+              });
+              closeModal();
+              await reloadKeepingState();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function editLine(hallId, lineId, name, desc) {
+        openModal(
+          "Edytuj linię",
+          fieldHTML("fName", "Nazwa linii", "text", name, "", true) +
+            fieldHTML("fDesc", "Opis", "text", desc, ""),
+          async () => {
+            const newName = document.getElementById("fName").value.trim();
+            if (!newName) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              await api(`/api/halls/${hallId}/lines/${lineId}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                  name: newName,
+                  description: document.getElementById("fDesc").value.trim(),
+                }),
+              });
+              closeModal();
+              await reloadKeepingState();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      async function deleteLine(hallId, lineId, name) {
+        if (!confirm(`Usunąć linię "${name}" i WSZYSTKIE jej maszyny?`)) return;
+        try {
+          await api(`/api/halls/${hallId}/lines/${lineId}`, {
+            method: "DELETE",
+          });
+          await reloadKeepingState();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Admin: Machine CRUD ───────────────────────────────────────────────
+      function addMachine(lineId) {
+        openModal(
+          "Dodaj maszynę",
+          fieldHTML(
+            "fName",
+            "Nazwa maszyny",
+            "text",
+            "",
+            "np. Prasa hydrauliczna H1-P1",
+            true,
+          ) +
+            fieldHTML(
+              "fManuf",
+              "Producent",
+              "text",
+              "",
+              "np. Siemens, Atlas Copco",
+            ) +
+            fieldHTML("fModel", "Model", "text", "", "np. GA 90 VSD+") +
+            fieldHTML("fSerial", "Numer seryjny", "text", "", "") +
+            fieldHTML("fYear", "Rok produkcji", "number", "", "np. 2018") +
+            fieldHTML("fDesc", "Opis", "text", "", ""),
+          async () => {
+            const name = document.getElementById("fName").value.trim();
+            if (!name) {
+              alert("Nazwa jest wymagana");
+              return;
+            }
+            try {
+              const machine = await api("/api/machines", {
+                method: "POST",
+                body: JSON.stringify({
+                  name,
+                  lineId,
+                  manufacturer:
+                    document.getElementById("fManuf").value.trim() || null,
+                  model: document.getElementById("fModel").value.trim() || null,
+                  serialNumber:
+                    document.getElementById("fSerial").value.trim() || null,
+                  yearOfManuf: document.getElementById("fYear").value || null,
+                  description:
+                    document.getElementById("fDesc").value.trim() || null,
+                }),
+              });
+              closeModal();
+              await reloadKeepingState();
+              if (
+                confirm(
+                  `Maszyna "${machine.name}" dodana. Przejść do karty maszyny?`,
+                )
+              ) {
+                location.href = `machine.html?id=${machine.id}`;
+              }
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      // ─── Admin: Przenoszenie maszyny ───────────────────────────────────────
+      async function moveMachine(machineId, machineName) {
+        const lineOptions = hallsData.flatMap((hall) =>
+          hall.lines.map((line) => ({
+            value: line.id,
+            label: hall.name + " › " + line.name,
+          })),
+        );
+        const opts = lineOptions
+          .map((o) => `<option value="${o.value}">${escHtml(o.label)}</option>`)
+          .join("");
+
+        openModal(
+          "Przenieś maszynę",
+          `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
+          Maszyna: <strong>${escHtml(machineName)}</strong>
+        </p>
+        <div class="form-group">
+          <label>Nowa lokalizacja (Hala › Linia)</label>
+          <select id="fMoveLineId">${opts}</select>
+        </div>`,
+          async () => {
+            const newLineId = parseInt(
+              document.getElementById("fMoveLineId").value,
+              10,
+            );
+            try {
+              await api(`/api/machines/${machineId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ lineId: newLineId }),
+              });
+              closeModal();
+              await reloadKeepingState();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      // ─── Tryb masowego zaznaczania maszyn ─────────────────────────────────
+      let selectMode = false;
+
+      function enterSelectMode() {
+        selectMode = true;
+        document.getElementById("selectModeBtn").style.display = "none";
+        document.getElementById("bulkActions").style.display = "flex";
+        document
+          .querySelectorAll(".machine-select-cb")
+          .forEach((cb) => (cb.style.display = "inline-block"));
+        document
+          .querySelectorAll(".move-btn-wrap")
+          .forEach((w) => (w.style.display = "none"));
+        updateBulkCount();
+      }
+
+      function exitSelectMode() {
+        selectMode = false;
+        document.getElementById("selectModeBtn").style.display = "inline-flex";
+        document.getElementById("bulkActions").style.display = "none";
+        document.querySelectorAll(".machine-select-cb").forEach((cb) => {
+          cb.style.display = "none";
+          cb.checked = false;
+        });
+        document
+          .querySelectorAll(".move-btn-wrap")
+          .forEach((w) => (w.style.display = ""));
+      }
+
+      function toggleMachineSelect(machineId) {
+        const cb = document.querySelector(
+          `.machine-select-cb[data-id="${machineId}"]`,
+        );
+        if (cb) {
+          cb.checked = !cb.checked;
+          updateBulkCount();
+        }
+      }
+
+      function updateBulkCount() {
+        const checked = [
+          ...document.querySelectorAll(".machine-select-cb:checked"),
+        ].filter((cb) => cb.offsetParent !== null);
+        document.getElementById("bulkCount").textContent =
+          `Zaznaczono: ${checked.length}`;
+        document.getElementById("bulkMoveBtn").disabled = checked.length === 0;
+        document.getElementById("bulkDeleteBtn").disabled =
+          checked.length === 0;
+      }
+
+      function bulkSelectAll() {
+        const visibleCbs = [
+          ...document.querySelectorAll(".machine-select-cb"),
+        ].filter((cb) => cb.offsetParent !== null);
+        const allChecked =
+          visibleCbs.length > 0 && visibleCbs.every((cb) => cb.checked);
+        visibleCbs.forEach((cb) => {
+          cb.checked = !allChecked;
+        });
+        updateBulkCount();
+      }
+
+      async function openBulkMoveModal() {
+        const ids = getSelectedMachineIds();
+        if (ids.length === 0) return;
+
+        const lineOptions = hallsData.flatMap((hall) =>
+          hall.lines.map((line) => ({
+            value: line.id,
+            label: hall.name + " › " + line.name,
+          })),
+        );
+        const opts = lineOptions
+          .map((o) => `<option value="${o.value}">${escHtml(o.label)}</option>`)
+          .join("");
+
+        openModal(
+          `Przenieś ${ids.length} maszyn(y)`,
+          `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
+          Wybrana liczba maszyn: <strong>${ids.length}</strong>
+        </p>
+        <div class="form-group">
+          <label>Nowa lokalizacja (Hala › Linia)</label>
+          <select id="fBulkLineId">${opts}</select>
+        </div>`,
+          async () => {
+            const newLineId = parseInt(
+              document.getElementById("fBulkLineId").value,
+              10,
+            );
+            try {
+              const result = await api("/api/machines/bulk-move", {
+                method: "PATCH",
+                body: JSON.stringify({ machineIds: ids, lineId: newLineId }),
+              });
+              closeModal();
+              exitSelectMode();
+              await reloadKeepingState();
+              const info = document.createElement("div");
+              info.textContent = `✅ Przeniesiono ${result.updated} maszyn(y)`;
+              info.style.cssText =
+                "position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius);padding:0.65rem 1rem;font-size:0.9rem;z-index:999;";
+              document.body.appendChild(info);
+              setTimeout(() => info.remove(), 3000);
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function getSelectedMachineIds() {
+        return [...document.querySelectorAll(".machine-select-cb:checked")]
+          .filter((cb) => cb.offsetParent !== null)
+          .map((cb) => parseInt(cb.dataset.id, 10));
+      }
+
+      function pluralizeMachines(count, singular, paucal, plural) {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        if (count === 1) return singular;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+          return paucal;
+        return plural;
+      }
+
+      async function deleteSelectedMachines() {
+        const ids = getSelectedMachineIds();
+        if (ids.length === 0) return;
+        const machineLabel = pluralizeMachines(
+          ids.length,
+          "zaznaczoną maszynę",
+          "zaznaczone maszyny",
+          "zaznaczonych maszyn",
+        );
+        if (
+          !confirm(
+            `Usunąć ${ids.length} ${machineLabel} wraz z ich podzespołami, dokumentami i zdjęciami?`,
+          )
+        )
+          return;
+
+        try {
+          const result = await api("/api/machines/bulk-delete", {
+            method: "POST",
+            body: JSON.stringify({ machineIds: ids }),
+          });
+          exitSelectMode();
+          await reloadKeepingState();
+          const info = document.createElement("div");
+          info.textContent = `✅ Usunięto ${result.deleted} ${pluralizeMachines(result.deleted, "maszynę", "maszyny", "maszyn")}`;
+          info.style.cssText =
+            "position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface2);border:1px solid var(--danger);border-radius:var(--radius);padding:0.65rem 1rem;font-size:0.9rem;z-index:999;";
+          document.body.appendChild(info);
+          setTimeout(() => info.remove(), 3000);
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Zmiana hasła użytkownika ──────────────────────────────────────────
+      function openChangePassword() {
+        openModal(
+          "Zmień hasło",
+          `
+        <div id="cpError" class="alert alert-error"></div>
+        <div id="cpSuccess" class="alert alert-success"></div>
+        <div class="form-group">
+          <label>Aktualne hasło</label>
+          <input type="password" id="cpCurrent" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label>Nowe hasło (min. 6 znaków)</label>
+          <input type="password" id="cpNew" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label>Powtórz nowe hasło</label>
+          <input type="password" id="cpConfirm" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+      `,
+          async () => {
+            const cpError = document.getElementById("cpError");
+            const cpSuccess = document.getElementById("cpSuccess");
+            const currentPassword = document.getElementById("cpCurrent").value;
+            const newPassword = document.getElementById("cpNew").value;
+            const confirmPassword = document.getElementById("cpConfirm").value;
+
+            cpError.classList.remove("show");
+            cpSuccess.classList.remove("show");
+
+            if (!currentPassword || !newPassword || !confirmPassword) {
+              cpError.textContent = "Wypełnij wszystkie pola";
+              cpError.classList.add("show");
+              return;
+            }
+            if (newPassword.length < 6) {
+              cpError.textContent = "Nowe hasło musi mieć co najmniej 6 znaków";
+              cpError.classList.add("show");
+              return;
+            }
+            if (newPassword !== confirmPassword) {
+              cpError.textContent = "Hasła nie są identyczne";
+              cpError.classList.add("show");
+              return;
+            }
+
+            const res = await fetch("/api/users/me/password", {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ currentPassword, newPassword }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              cpError.textContent = data.error || "Błąd zmiany hasła";
+              cpError.classList.add("show");
+              return;
+            }
+            cpSuccess.textContent = data.message || "Hasło zostało zmienione";
+            cpSuccess.classList.add("show");
+            document.getElementById("cpCurrent").value = "";
+            document.getElementById("cpNew").value = "";
+            document.getElementById("cpConfirm").value = "";
+            setTimeout(closeModal, 1500);
+          },
+        );
+      }
+
+      // ─── URZĄDZENIA ───────────────────────────────────────────────────────
+      let equipmentData = [];
+      let equipmentSectionOpen = false;
+
+      async function loadEquipment() {
+        try {
+          equipmentData = await api("/api/equipment/categories");
+          renderEquipmentSection();
+        } catch (err) {
+          document.getElementById("equipmentSection").style.display = "none";
+        }
+      }
+
+      function renderEquipmentSection() {
+        const section = document.getElementById("equipmentSection");
+        const list = document.getElementById("equipmentList");
+        section.style.display = "block";
+        equipmentSectionOpen = false;
+        document.getElementById("equipmentHeader").classList.remove("open");
+        document.getElementById("equipmentBody").classList.remove("open");
+        document.getElementById("equipmentAddBtn").style.display =
+          isAdmin || perms.canManageEquipment ? "inline-flex" : "none";
+
+        const categories = [...equipmentData].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        const count = categories.reduce(
+          (sum, c) => sum + (c.equipment || []).length,
+          0,
+        );
+        document.getElementById("equipmentCount").textContent =
+          `${categories.length} kategorii · ${count} urządzeń`;
+
+        if (!categories.length) {
+          list.innerHTML =
+            '<div style="padding:0.75rem 0;color:var(--text-muted);font-size:0.88rem;text-align:center">Brak kategorii urządzeń</div>';
+          return;
+        }
+
+        list.innerHTML = categories
+          .map((c) => buildEquipmentCategoryHTML(c))
+          .join("");
+        list.querySelectorAll(".acc-hall-header").forEach((h) => {
+          h.addEventListener("click", (e) => {
+            if (!e.target.closest("button")) toggleAccordion(h, "hall");
+          });
+        });
+        list.querySelectorAll(".acc-line-header").forEach((l) => {
+          l.addEventListener("click", (e) => {
+            if (!e.target.closest("button")) toggleAccordion(l, "line");
+          });
+        });
+        list.querySelectorAll(".eq-edit-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const equipmentId = Number(btn.getAttribute("data-eqid"));
+            if (!equipmentId) return;
+            openEditEquipmentModal(equipmentId);
+          });
+        });
+        list.querySelectorAll(".eq-delete-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const equipmentId = Number(btn.getAttribute("data-eqid"));
+            if (!equipmentId) return;
+            const equipmentName = btn.getAttribute("data-eqname") || "";
+            deleteEquipment(equipmentId, equipmentName);
+          });
+        });
+      }
+
+      function buildEquipmentCategoryHTML(category) {
+        const items = [...(category.equipment || [])].sort(
+          (a, b) => a.name.localeCompare(b.name, "pl-PL") || 0,
+        );
+        const equipmentHTML = items.length
+          ? items.map((item) => buildEquipmentItemHTML(item)).join("")
+          : '<div style="padding:0.5rem;color:var(--text-muted);font-size:0.85rem">Brak urządzeń</div>';
+        return `<div class="acc-hall" style="margin-bottom:0.5rem">
+        <div class="acc-hall-header">
+          <span class="acc-toggle">▶</span>
+          <span class="hall-name">${escHtml(category.icon || "⚙️")} ${escHtml(category.name)}</span>
+          <span class="hall-count">${items.length} urządzeń</span>
+        </div>
+        <div class="acc-hall-body">
+          ${equipmentHTML}
+        </div>
+      </div>`;
+      }
+
+      function buildEquipmentItemHTML(item) {
+        const paramsDef = item.template?.parameters || [];
+        const values = item.parameters || {};
+        const itemId = Number(item.id) || 0;
+        const rows = paramsDef
+          .map(
+            (p) => `
+        <tr>
+          <td>${escHtml(p.name || "—")}</td>
+          <td><strong>${escHtml(formatEquipmentValue(values[p.paramKey], p.unit))}</strong></td>
+        </tr>
+      `,
+          )
+          .join("");
+        return `<div class="acc-line">
+        <div class="acc-line-header" id="eqHeader-${item.id}">
+          <span class="acc-toggle">▶</span>
+          <span class="line-name">${escHtml(item.name)}</span>
+          <span class="hall-count" style="font-size:0.75rem">${escHtml(item.location || "—")}</span>
+          ${
+            isAdmin || perms.canManageEquipment
+              ? `
+            <span class="eq-actions">
+              <button class="btn btn-edit btn-sm eq-edit-btn" data-eqid="${itemId}">Edytuj</button>
+              <button class="btn btn-danger btn-sm eq-delete-btn" data-eqid="${itemId}" data-eqname="${escAttr(item.name || "")}">Usuń</button>
+            </span>
+          `
+              : ""
+          }
+        </div>
+        <div class="acc-line-body" id="eqBody-${item.id}">
+          <div style="padding:0.5rem 0.75rem 0 0.75rem;font-weight:600;color:var(--text)">${escHtml(item.template?.name || "—")}</div>
+          <div class="eq-param-grid">${
+            rows
+              ? `<table class="eq-param-table">
+                <thead>
+                  <tr>
+                    <th>Parametr</th>
+                    <th>Wartość</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>`
+              : '<div style="color:var(--text-muted)">Brak parametrów</div>'
+          }
+          </div>
+        </div>
+      </div>`;
+      }
+
+      function toggleEquipmentSection() {
+        equipmentSectionOpen = !equipmentSectionOpen;
+        const header = document.getElementById("equipmentHeader");
+        const body = document.getElementById("equipmentBody");
+        header.classList.toggle("open", equipmentSectionOpen);
+        body.classList.toggle("open", equipmentSectionOpen);
+      }
+
+      function openAddEquipmentModal() {
+        const categories = [...equipmentData].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        if (!categories.length) {
+          alert("Brak kategorii urządzeń. Dodaj je w panelu admina.");
+          return;
+        }
+        const catOpts = categories
+          .map((c) => `<option value="${c.id}">${escHtml(c.name)}</option>`)
+          .join("");
+        openModal(
+          "Dodaj urządzenie",
+          `
+        <div class="form-group">
+          <label for="eqName">Nazwa urządzenia *</label>
+          <input type="text" id="eqName" placeholder="np. Silnik pompy tłocznej" />
+        </div>
+        <div class="form-group">
+          <label for="eqLocation">Lokalizacja</label>
+          <input type="text" id="eqLocation" placeholder="np. Hala A" />
+        </div>
+        <div class="form-group">
+          <label for="eqCategory">Kategoria *</label>
+          <select id="eqCategory" onchange="onEquipmentCategoryChange()">${catOpts}</select>
+        </div>
+        <div class="form-group" id="eqTemplateWrap">
+          <label for="eqTemplate">Szablon *</label>
+          <select id="eqTemplate" onchange="renderEquipmentParamInputs()"></select>
+          <input type="hidden" id="eqTemplateId" />
+        </div>
+        <div id="eqParamInputs"></div>
+      `,
+          async () => {
+            const name = document.getElementById("eqName").value.trim();
+            const location = document.getElementById("eqLocation").value.trim();
+            const categoryId = Number(
+              document.getElementById("eqCategory").value,
+            );
+            const templateId = Number(
+              document.getElementById("eqTemplateId").value ||
+                document.getElementById("eqTemplate").value,
+            );
+            if (!name || !categoryId || !templateId) {
+              alert("Uzupełnij wymagane pola");
+              return;
+            }
+            const template = getSelectedEquipmentTemplate();
+            const parameters = {};
+            (template?.parameters || []).forEach((p) => {
+              parameters[p.paramKey] =
+                document
+                  .getElementById(`eqParam_${p.paramKey}`)
+                  ?.value?.trim?.() || "";
+            });
+            try {
+              await api("/api/equipment", {
+                method: "POST",
+                body: JSON.stringify({
+                  name,
+                  location: location || null,
+                  categoryId,
+                  templateId,
+                  parameters,
+                }),
+              });
+              closeModal();
+              await loadEquipment();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+        onEquipmentCategoryChange();
+      }
+
+      function findEquipmentById(equipmentId) {
+        for (const category of equipmentData) {
+          const item = (category.equipment || []).find(
+            (e) => Number(e.id) === Number(equipmentId),
+          );
+          if (item) return { category, item };
+        }
+        return null;
+      }
+
+      function openEditEquipmentModal(equipmentId) {
+        const found = findEquipmentById(equipmentId);
+        if (!found) {
+          alert("Nie znaleziono urządzenia");
+          return;
+        }
+        const categories = [...equipmentData].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        const catOpts = categories
+          .map(
+            (c) =>
+              `<option value="${c.id}" ${Number(c.id) === Number(found.category.id) ? "selected" : ""}>${escHtml(c.name)}</option>`,
+          )
+          .join("");
+
+        openModal(
+          "Edytuj urządzenie",
+          `
+        <div class="form-group">
+          <label for="eqEditName">Nazwa urządzenia *</label>
+          <input type="text" id="eqEditName" value="${escAttr(found.item.name || "")}" />
+        </div>
+        <div class="form-group">
+          <label for="eqEditLocation">Lokalizacja</label>
+          <input type="text" id="eqEditLocation" value="${escAttr(found.item.location || "")}" />
+        </div>
+        <div class="form-group">
+          <label for="eqEditCategory">Kategoria *</label>
+          <select id="eqEditCategory" onchange="onEditEquipmentCategoryChange()">${catOpts}</select>
+        </div>
+        <div class="form-group" id="eqEditTemplateWrap">
+          <label for="eqEditTemplate">Szablon *</label>
+          <select id="eqEditTemplate" onchange="renderEditEquipmentParamInputs()"></select>
+          <input type="hidden" id="eqEditTemplateId" />
+        </div>
+        <div id="eqEditParamInputs"></div>
+      `,
+          async () => {
+            const name = document.getElementById("eqEditName").value.trim();
+            const location = document
+              .getElementById("eqEditLocation")
+              .value.trim();
+            const categoryId = Number(
+              document.getElementById("eqEditCategory").value,
+            );
+            const templateId = Number(
+              document.getElementById("eqEditTemplateId").value ||
+                document.getElementById("eqEditTemplate").value,
+            );
+            if (!name || !categoryId || !templateId) {
+              alert("Uzupełnij wymagane pola");
+              return;
+            }
+            const template = getSelectedEditEquipmentTemplate();
+            const parameters = {};
+            (template?.parameters || []).forEach((p) => {
+              parameters[p.paramKey] =
+                document
+                  .getElementById(`eqEditParam_${p.paramKey}`)
+                  ?.value?.trim?.() || "";
+            });
+            try {
+              await api(`/api/equipment/${equipmentId}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                  name,
+                  location: location || null,
+                  categoryId,
+                  templateId,
+                  parameters,
+                }),
+              });
+              closeModal();
+              await loadEquipment();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+
+        onEditEquipmentCategoryChange(
+          found.item.templateId,
+          found.item.parameters || {},
+        );
+      }
+
+      async function deleteEquipment(id, name) {
+        if (!confirm(`Usunąć urządzenie „${name}”?`)) return;
+        try {
+          await api(`/api/equipment/${id}`, { method: "DELETE" });
+          await loadEquipment();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      function getSelectedEquipmentTemplate() {
+        const categoryId = Number(document.getElementById("eqCategory")?.value);
+        const templateId = Number(
+          document.getElementById("eqTemplateId")?.value ||
+            document.getElementById("eqTemplate")?.value,
+        );
+        const category = equipmentData.find((c) => Number(c.id) === categoryId);
+        if (!category) return null;
+        return (
+          (category.templates || []).find((t) => Number(t.id) === templateId) ||
+          null
+        );
+      }
+
+      function getSelectedEditEquipmentTemplate() {
+        const categoryId = Number(
+          document.getElementById("eqEditCategory")?.value,
+        );
+        const templateId = Number(
+          document.getElementById("eqEditTemplateId")?.value ||
+            document.getElementById("eqEditTemplate")?.value,
+        );
+        const category = equipmentData.find((c) => Number(c.id) === categoryId);
+        if (!category) return null;
+        return (
+          (category.templates || []).find((t) => Number(t.id) === templateId) ||
+          null
+        );
+      }
+
+      function formatEquipmentValue(value, unit) {
+        const cleanValue = String(value ?? "").trim();
+        if (!cleanValue) return "—";
+        const cleanUnit = String(unit || "").trim();
+        return cleanUnit ? `${cleanValue} ${cleanUnit}` : cleanValue;
+      }
+
+      function onEquipmentCategoryChange() {
+        const categoryId = Number(document.getElementById("eqCategory")?.value);
+        const category = equipmentData.find((c) => Number(c.id) === categoryId);
+        const templates = [...(category?.templates || [])].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        const tplSel = document.getElementById("eqTemplate");
+        const tplWrap = document.getElementById("eqTemplateWrap");
+        const tplHidden = document.getElementById("eqTemplateId");
+        if (!tplSel || !tplWrap) return;
+        tplSel.innerHTML = templates.length
+          ? templates
+              .map((t) => `<option value="${t.id}">${escHtml(t.name)}</option>`)
+              .join("")
+          : '<option value="">Brak szablonów</option>';
+        tplSel.style.display = templates.length > 1 ? "block" : "none";
+        if (tplHidden)
+          tplHidden.value = templates[0] ? String(templates[0].id) : "";
+        renderEquipmentParamInputs();
+      }
+
+      function renderEquipmentParamInputs() {
+        const container = document.getElementById("eqParamInputs");
+        const template = getSelectedEquipmentTemplate();
+        if (!template) {
+          container.innerHTML =
+            '<div style="color:var(--text-muted);font-size:0.85rem">Brak parametrów do uzupełnienia.</div>';
+          return;
+        }
+        container.innerHTML = (template.parameters || [])
+          .map(
+            (p) => `
+        <div class="form-group">
+          <label for="eqParam_${escAttr(p.paramKey)}">${escHtml(p.name)}</label>
+          <input type="${p.type === "number" ? "number" : "text"}" id="eqParam_${escAttr(p.paramKey)}" />
+          ${p.unit ? `<span class="eq-param-unit">Jednostka: ${escHtml(p.unit)}</span>` : ""}
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      function onEditEquipmentCategoryChange(
+        preferredTemplateId,
+        prefillValues = null,
+      ) {
+        const categoryId = Number(
+          document.getElementById("eqEditCategory")?.value,
+        );
+        const category = equipmentData.find((c) => Number(c.id) === categoryId);
+        const templates = [...(category?.templates || [])].sort((a, b) =>
+          a.name.localeCompare(b.name, "pl-PL"),
+        );
+        const tplSel = document.getElementById("eqEditTemplate");
+        const tplWrap = document.getElementById("eqEditTemplateWrap");
+        const tplHidden = document.getElementById("eqEditTemplateId");
+        if (!tplSel || !tplWrap) return;
+        const preferred = Number(preferredTemplateId) || null;
+        tplSel.innerHTML = templates.length
+          ? templates
+              .map(
+                (t) =>
+                  `<option value="${t.id}" ${preferred && Number(t.id) === preferred ? "selected" : ""}>${escHtml(t.name)}</option>`,
+              )
+              .join("")
+          : '<option value="">Brak szablonów</option>';
+        tplSel.style.display = templates.length > 1 ? "block" : "none";
+        if (tplHidden)
+          tplHidden.value = templates.find((t) => Number(t.id) === preferred)
+            ?.id
+            ? String(preferred)
+            : templates[0]
+              ? String(templates[0].id)
+              : "";
+        renderEditEquipmentParamInputs(prefillValues);
+      }
+
+      function renderEditEquipmentParamInputs(prefillValues = null) {
+        const container = document.getElementById("eqEditParamInputs");
+        if (!container) return;
+        const template = getSelectedEditEquipmentTemplate();
+        if (!template) {
+          container.innerHTML =
+            '<div style="color:var(--text-muted);font-size:0.85rem">Brak parametrów do uzupełnienia.</div>';
+          return;
+        }
+        const values =
+          prefillValues &&
+          typeof prefillValues === "object" &&
+          !Array.isArray(prefillValues)
+            ? prefillValues
+            : {};
+        container.innerHTML = (template.parameters || [])
+          .map(
+            (p) => `
+        <div class="form-group">
+          <label for="eqEditParam_${escAttr(p.paramKey)}">${escHtml(p.name)}</label>
+          <input type="${p.type === "number" ? "number" : "text"}" id="eqEditParam_${escAttr(p.paramKey)}" value="${escAttr(values[p.paramKey] ?? "")}" />
+          ${p.unit ? `<span class="eq-param-unit">Jednostka: ${escHtml(p.unit)}</span>` : ""}
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      // ─── LOGINY I HASŁA ───────────────────────────────────────────────────
+
+      let credData = [];
+      const DEFAULT_OBJECT_TYPES = ["Maszyna", "Szafa"];
+      const DEFAULT_ACCESS_LEVELS = ["Technik", "Admin", "User"];
+      let credSectionOpen = false;
+
+      async function loadCredentials() {
+        try {
+          credData = await api("/api/credentials");
+          renderCredSection();
+        } catch (err) {
+          if (err.message && err.message.includes("403")) {
+            // Brak uprawnień – ukryj sekcję
+            document.getElementById("credSection").style.display = "none";
+          }
+        }
+      }
+
+      function renderCredSection() {
+        const section = document.getElementById("credSection");
+        section.style.display = "block";
+        credSectionOpen = false;
+        document.getElementById("credHeader").classList.remove("open");
+        document.getElementById("credBody").classList.remove("open");
+
+        // Przycisk dodaj – dla admina i użytkowników z uprawnieniem (jeśli są credentiale lub admin)
+        document.getElementById("credAddBtn").style.display =
+          isAdmin || perms.canViewCredentials ? "inline-flex" : "none";
+
+        document.getElementById("credCount").textContent =
+          credData.length +
+          " wpis" +
+          (credData.length === 1 ? "" : credData.length < 5 ? "y" : "ów");
+
+        // Wypełnij filtry
+        populateCredFilters();
+
+        // Renderuj listę (z aktualnymi filtrami)
+        renderCredList();
+      }
+
+      function populateCredFilters() {
+        const hallSel = document.getElementById("credFilterHall");
+        const typeSel = document.getElementById("credFilterType");
+        const currentHall = hallSel.value;
+        const currentType = typeSel.value;
+
+        // Hale
+        const hallsInCreds = [
+          ...new Map(
+            credData.flatMap((c) => getCredHalls(c).map((h) => [h.id, h])),
+          ).values(),
+        ].sort((a, b) => a.name.localeCompare(b.name));
+        hallSel.innerHTML =
+          '<option value="">Wszystkie</option>' +
+          hallsInCreds
+            .map(
+              (h) =>
+                `<option value="${h.id}" ${currentHall == h.id ? "selected" : ""}>${escHtml(h.name)}</option>`,
+            )
+            .join("");
+        if (currentHall) hallSel.value = currentHall;
+
+        // Odśwież dropdown linii dla wybranej hali
+        populateCredLineFilter(currentHall);
+
+        // Typy obiektów
+        const types = [...new Set(credData.map((c) => c.objectType))].sort();
+        typeSel.innerHTML =
+          '<option value="">Wszystkie</option>' +
+          types
+            .map(
+              (t) =>
+                `<option value="${escAttr(t)}" ${currentType === t ? "selected" : ""}>${escHtml(t)}</option>`,
+            )
+            .join("");
+        if (currentType) typeSel.value = currentType;
+      }
+
+      function populateCredLineFilter(hallId) {
+        const lineSel = document.getElementById("credFilterLine");
+        const currentLine = lineSel.value;
+        if (!hallId) {
+          const linesInCreds = [
+            ...new Map(
+              credData.flatMap((c) => getCredLines(c).map((l) => [l.id, l])),
+            ).values(),
+          ].sort((a, b) => a.name.localeCompare(b.name));
+          lineSel.innerHTML =
+            '<option value="">Wszystkie</option>' +
+            linesInCreds
+              .map((l) => `<option value="${l.id}">${escHtml(l.name)}</option>`)
+              .join("");
+        } else {
+          const hall = hallsData.find((h) => h.id == hallId);
+          const lines = hall ? hall.lines : [];
+          lineSel.innerHTML =
+            '<option value="">Wszystkie</option>' +
+            lines
+              .map((l) => `<option value="${l.id}">${escHtml(l.name)}</option>`)
+              .join("");
+        }
+        if (currentLine) lineSel.value = currentLine;
+      }
+
+      function onCredFilterHallChange() {
+        populateCredLineFilter(document.getElementById("credFilterHall").value);
+        renderCredList();
+      }
+
+      function clearCredFilters() {
+        document.getElementById("credFilterHall").value = "";
+        document.getElementById("credFilterLine").value = "";
+        document.getElementById("credFilterType").value = "";
+        document.getElementById("credSearchField").value = "all";
+        document.getElementById("credSearchInput").value = "";
+        populateCredLineFilter("");
+        renderCredList();
+      }
+
+      document
+        .getElementById("credFilterLine")
+        .addEventListener("change", renderCredList);
+      document
+        .getElementById("credFilterType")
+        .addEventListener("change", renderCredList);
+      document
+        .getElementById("credSearchField")
+        .addEventListener("change", renderCredList);
+      document
+        .getElementById("credSearchInput")
+        .addEventListener("input", renderCredList);
+
+      function includesSearch(source, query) {
+        return String(source || "")
+          .toLocaleLowerCase("pl-PL")
+          .includes(query);
+      }
+
+      function getCredHalls(c) {
+        if (Array.isArray(c.halls) && c.halls.length) return c.halls;
+        return c.hall ? [c.hall] : [];
+      }
+
+      function getCredLines(c) {
+        if (Array.isArray(c.lines) && c.lines.length) return c.lines;
+        return c.line ? [c.line] : [];
+      }
+
+      function getCredHallIds(c) {
+        if (Array.isArray(c.hallIds) && c.hallIds.length)
+          return c.hallIds.map(Number);
+        return c.hall?.id ? [c.hall.id] : [];
+      }
+
+      function getCredLineIds(c) {
+        if (Array.isArray(c.lineIds) && c.lineIds.length)
+          return c.lineIds.map(Number);
+        return c.line?.id ? [c.line.id] : [];
+      }
+
+      function getSelectedValues(id) {
+        const sel = document.getElementById(id);
+        return [...sel.selectedOptions]
+          .map((o) => parseInt(o.value, 10))
+          .filter((v) => !isNaN(v));
+      }
+
+      function credMatchesSearch(c, query, field) {
+        if (!query) return true;
+        if (field === "name") return includesSearch(c.name, query);
+        if (field === "objectType") return includesSearch(c.objectType, query);
+        if (field === "notes") return includesSearch(c.notes, query);
+        if (field === "login")
+          return c.accesses.some((a) => includesSearch(a.login, query));
+        if (field === "password")
+          return c.accesses.some((a) => includesSearch(a.password, query));
+        if (field === "accessLevel")
+          return c.accesses.some((a) => includesSearch(a.accessLevel, query));
+        return (
+          includesSearch(c.name, query) ||
+          includesSearch(c.objectType, query) ||
+          includesSearch(c.notes, query) ||
+          c.accesses.some(
+            (a) =>
+              includesSearch(a.accessLevel, query) ||
+              includesSearch(a.login, query) ||
+              includesSearch(a.password, query),
+          )
+        );
+      }
+
+      function getFilteredCreds() {
+        const hallId = document.getElementById("credFilterHall").value;
+        const lineId = document.getElementById("credFilterLine").value;
+        const type = document.getElementById("credFilterType").value;
+        const searchField = document.getElementById("credSearchField").value;
+        const searchQuery = document
+          .getElementById("credSearchInput")
+          .value.trim()
+          .toLocaleLowerCase("pl-PL");
+        return credData.filter((c) => {
+          if (
+            hallId &&
+            !getCredHallIds(c).some((id) => String(id) === String(hallId))
+          )
+            return false;
+          if (
+            lineId &&
+            !getCredLineIds(c).some((id) => String(id) === String(lineId))
+          )
+            return false;
+          if (type && c.objectType !== type) return false;
+          if (!credMatchesSearch(c, searchQuery, searchField)) return false;
+          return true;
+        });
+      }
+      function renderCredList() {
+        const list = document.getElementById("credList");
+        const filtered = getFilteredCreds();
+        if (filtered.length === 0) {
+          list.innerHTML =
+            '<div style="padding:0.75rem 0;color:var(--text-muted);font-size:0.88rem;text-align:center">Brak wpisów</div>';
+          return;
+        }
+        // Sortowanie alfabetyczne A-Z
+        filtered.sort((a, b) => a.name.localeCompare(b.name, "pl-PL"));
+        list.innerHTML = filtered.map((c) => buildCredCardHTML(c)).join("");
+      }
+      function buildCredCardHTML(c) {
+        const hallNames = getCredHalls(c).map((h) => h.name);
+        const lineNames = getCredLines(c).map((l) => l.name);
+        const buildCredMetaItemsHTML = (items) =>
+          items
+            .map(
+              (item, idx) =>
+                `${idx ? '<span class="cred-card-meta-sep">, </span>' : ""}<span class="cred-card-meta-item">${escHtml(item)}</span>`,
+            )
+            .join("");
+        const locationRows = [
+          hallNames.length
+            ? `<span class="cred-card-meta-row"><span class="cred-card-meta-label">Hale:</span>${buildCredMetaItemsHTML(hallNames)}</span>`
+            : "",
+          lineNames.length
+            ? `<span class="cred-card-meta-row"><span class="cred-card-meta-label">Linie:</span>${buildCredMetaItemsHTML(lineNames)}</span>`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const adminBtns = isAdmin
+          ? `
+        <button class="btn btn-edit btn-sm" onclick="event.stopPropagation();openEditCredentialModal(${c.id})" title="Edytuj">✏️</button>
+        <button class="btn btn-del btn-sm" onclick="event.stopPropagation();deleteCredential(${c.id},'${escAttr(c.name)}')" title="Usuń">🗑️</button>`
+          : "";
+
+        const accessRows = c.accesses
+          .map((a) => buildAccessRowHTML(c.id, a))
+          .join("");
+        const addAccessBtn =
+          isAdmin || perms.canViewCredentials
+            ? `<div style="padding:0.4rem 0.75rem;border-top:1px solid var(--border)">
+            <button class="btn btn-add btn-sm" onclick="event.stopPropagation();openAddAccessModal(${c.id})">+ Dodaj poziom dostępu</button>
+           </div>`
+            : "";
+
+        return `<div class="cred-card acc-line">
+        <div class="cred-card-header acc-line-header" id="credDeviceHeader-${c.id}" onclick="toggleCredDevice(${c.id})">
+          <span class="acc-toggle">▶</span>
+          <span class="cred-card-name">${escHtml(c.name)}</span>
+          <span class="cred-badge-type">${escHtml(c.objectType)}</span>
+          ${locationRows ? `<div class="cred-card-meta">📍 ${locationRows}</div>` : ""}
+          ${adminBtns}
+        </div>
+        <div class="acc-line-body" id="credDeviceBody-${c.id}">
+          ${c.notes ? `<div class="cred-note">📝 ${escHtml(c.notes)}</div>` : ""}
+          ${accessRows}
+          ${addAccessBtn}
+        </div>
+      </div>`;
+      }
+
+      function buildAccessRowHTML(credId, a) {
+        const adminBtns = isAdmin
+          ? `
+        <button class="btn btn-edit btn-sm" style="flex-shrink:0" onclick="openEditAccessModal(${credId},${a.id})" title="Edytuj">✏️</button>
+        <button class="btn btn-del btn-sm" style="flex-shrink:0" onclick="deleteAccess(${credId},${a.id})" title="Usuń">🗑️</button>`
+          : "";
+        return `<div class="cred-access-row">
+        <span class="cred-access-level">${escHtml(a.accessLevel)}</span>
+        <span class="cred-field">
+          <span class="cred-field-label">Login</span>
+          <span class="cred-field-value">${escHtml(a.login)}</span>
+        </span>
+        <span class="cred-field">
+          <span class="cred-field-label">Hasło</span>
+          <span class="cred-field-value">${escHtml(a.password)}</span>
+        </span>
+        ${adminBtns}
+      </div>`;
+      }
+
+      function toggleCredSection() {
+        credSectionOpen = !credSectionOpen;
+        const header = document.getElementById("credHeader");
+        const body = document.getElementById("credBody");
+        header.classList.toggle("open", credSectionOpen);
+        body.classList.toggle("open", credSectionOpen);
+
+        if (credSectionOpen) {
+          fetch("/api/metrics", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ event: "credentials_view", data: {} }),
+          }).catch(() => {});
+        }
+      }
+
+      function toggleCredDevice(credId) {
+        const header = document.getElementById(`credDeviceHeader-${credId}`);
+        const body = document.getElementById(`credDeviceBody-${credId}`);
+        if (!header || !body) return;
+        const isOpen = header.classList.contains("open");
+        header.classList.toggle("open", !isOpen);
+        body.classList.toggle("open", !isOpen);
+      }
+
+      // ─── Pomocnik: opcje dla hal i linii ──────────────────────────────────
+      function buildHallLineOptions(
+        selectedHallIds = [],
+        selectedLineIds = [],
+      ) {
+        const selectedHallSet = new Set(
+          (selectedHallIds || []).map((id) => Number(id)),
+        );
+        const selectedLineSet = new Set(
+          (selectedLineIds || []).map((id) => Number(id)),
+        );
+        const hallOpts = hallsData
+          .map(
+            (h) =>
+              `<option value="${h.id}" ${selectedHallSet.has(Number(h.id)) ? "selected" : ""}>${escHtml(h.name)}</option>`,
+          )
+          .join("");
+        const sourceHalls = selectedHallSet.size
+          ? hallsData.filter((h) => selectedHallSet.has(Number(h.id)))
+          : hallsData;
+        const lineOpts = sourceHalls
+          .flatMap((h) =>
+            h.lines.map(
+              (l) =>
+                `<option value="${l.id}" data-hall="${h.id}" ${selectedLineSet.has(Number(l.id)) ? "selected" : ""}>${escHtml(h.name)} › ${escHtml(l.name)}</option>`,
+            ),
+          )
+          .join("");
+        return { hallOpts, lineOpts };
+      }
+
+      function buildObjectTypeOptions(selected) {
+        const existing = [
+          ...new Set([
+            ...DEFAULT_OBJECT_TYPES,
+            ...credData.map((c) => c.objectType),
+          ]),
+        ].sort();
+        return existing
+          .map(
+            (t) =>
+              `<option value="${escAttr(t)}" ${t === selected ? "selected" : ""}>${escHtml(t)}</option>`,
+          )
+          .join("");
+      }
+
+      function buildAccessLevelOptions(selected) {
+        const existing = [
+          ...new Set([
+            ...DEFAULT_ACCESS_LEVELS,
+            ...credData.flatMap((c) => c.accesses.map((a) => a.accessLevel)),
+          ]),
+        ].sort();
+        return existing
+          .map(
+            (l) =>
+              `<option value="${escAttr(l)}" ${l === selected ? "selected" : ""}>${escHtml(l)}</option>`,
+          )
+          .join("");
+      }
+
+      // ─── Dodaj wpis ───────────────────────────────────────────────────────
+      function openAddCredentialModal() {
+        const { hallOpts, lineOpts } = buildHallLineOptions([], []);
+        const typeOpts = buildObjectTypeOptions("");
+        const accessLevelOpts = buildAccessLevelOptions("");
+        openModal(
+          "Dodaj wpis – Loginy i Hasła",
+          `
+        <div class="form-group">
+          <label>Nazwa obiektu *</label>
+          <input type="text" id="cName" placeholder="np. Prasa H1-P1, Szafa sterownicza L3" />
+        </div>
+        <div class="form-group">
+          <label>Typ obiektu *</label>
+          <select id="cType" onchange="onCredTypeChange()">
+            <option value="">-- wybierz lub wpisz --</option>
+            ${typeOpts}
+            <option value="__new__">+ Dodaj nowy typ…</option>
+          </select>
+          <input type="text" id="cTypeCustom" placeholder="Nowy typ obiektu" style="display:none;margin-top:0.4rem" />
+        </div>
+        <div class="form-group">
+          <label>Hale (opcjonalnie)</label>
+          <select id="cHallIds" multiple size="5" onchange="onCredModalHallChange()">
+            ${hallOpts}
+          </select>
+          <small class="cred-multi-hint">Możesz zaznaczyć wiele hal.</small>
+        </div>
+        <div class="form-group">
+          <label>Linie (opcjonalnie)</label>
+          <select id="cLineIds" multiple size="6">
+            ${lineOpts}
+          </select>
+          <small class="cred-multi-hint">Możesz zaznaczyć wiele linii.</small>
+        </div>
+        <div class="form-group">
+          <label>Uwagi (opcjonalnie)</label>
+          <textarea id="cNotes" placeholder="np. zatwierdzanie odbywa się specyficznie i wymaga dedykowanej komórki"></textarea>
+        </div>
+        <hr style="border-color:var(--border);margin:0.75rem 0" />
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem">Poziomy dostępu (co najmniej jeden)</p>
+        <div id="cAccessList"></div>
+        <button class="btn btn-add btn-sm" style="margin-top:0.4rem" onclick="addCredAccessRow()">+ Dodaj poziom dostępu</button>
+      `,
+          async () => {
+            const name = document.getElementById("cName").value.trim();
+            const typeRaw = document.getElementById("cType").value;
+            const objectType =
+              typeRaw === "__new__"
+                ? document.getElementById("cTypeCustom").value.trim()
+                : typeRaw;
+            if (!name) {
+              alert("Podaj nazwę obiektu");
+              return;
+            }
+            if (!objectType) {
+              alert("Wybierz lub wpisz typ obiektu");
+              return;
+            }
+            const hallIds = getSelectedValues("cHallIds");
+            const lineIds = getSelectedValues("cLineIds");
+            const notes = document.getElementById("cNotes").value.trim();
+            const rows = [
+              ...document.querySelectorAll(".cred-access-row-form"),
+            ];
+            const accesses = rows
+              .map((row) => ({
+                accessLevel: (() => {
+                  const sel = row.querySelector(".cAccessLevelSel");
+                  const inp = row.querySelector(".cAccessLevelInp");
+                  return sel.value === "__new__" ? inp.value.trim() : sel.value;
+                })(),
+                login: row.querySelector(".cLogin").value.trim(),
+                password: row.querySelector(".cPassword").value.trim(),
+              }))
+              .filter((a) => a.accessLevel && a.login && a.password);
+            if (accesses.length === 0) {
+              alert(
+                "Dodaj co najmniej jeden poziom dostępu (z loginem i hasłem)",
+              );
+              return;
+            }
+            try {
+              await api("/api/credentials", {
+                method: "POST",
+                body: JSON.stringify({
+                  name,
+                  objectType,
+                  hallIds,
+                  lineIds,
+                  notes,
+                  accesses,
+                }),
+              });
+              closeModal();
+              await loadCredentials();
+              if (credSectionOpen) renderCredList();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+
+        // Dodaj pierwszy wiersz dostępu
+        addCredAccessRow();
+      }
+
+      function onCredTypeChange() {
+        const sel = document.getElementById("cType");
+        document.getElementById("cTypeCustom").style.display =
+          sel.value === "__new__" ? "block" : "none";
+      }
+
+      function onCredModalHallChange() {
+        const selectedHallIds = getSelectedValues("cHallIds");
+        const selectedLineIds = getSelectedValues("cLineIds");
+        const lineSel = document.getElementById("cLineIds");
+        const { lineOpts } = buildHallLineOptions(
+          selectedHallIds,
+          selectedLineIds,
+        );
+        lineSel.innerHTML = lineOpts;
+      }
+
+      function addCredAccessRow() {
+        const list = document.getElementById("cAccessList");
+        const accessLevelOpts = buildAccessLevelOptions("");
+        const div = document.createElement("div");
+        div.className = "cred-access-row-form";
+        div.style.cssText =
+          "border:1px solid var(--border);border-radius:var(--radius);padding:0.5rem;margin-bottom:0.4rem;display:flex;flex-direction:column;gap:0.4rem";
+        div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:0.4rem">
+          <div class="form-group" style="margin:0;flex:1">
+            <label style="font-size:0.72rem">Poziom dostępu *</label>
+            <select class="cAccessLevelSel" onchange="onAccessLevelChange(this)" style="font-size:0.85rem;padding:0.3rem 0.5rem">
+              <option value="">-- wybierz --</option>
+              ${accessLevelOpts}
+              <option value="__new__">+ Dodaj nowy…</option>
+            </select>
+            <input type="text" class="cAccessLevelInp" placeholder="Nowy poziom" style="display:none;margin-top:0.3rem;font-size:0.85rem" />
+          </div>
+          <button class="btn btn-del btn-sm" style="flex-shrink:0;align-self:flex-end" onclick="this.closest('.cred-access-row-form').remove()">✕</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem">
+          <div class="form-group" style="margin:0">
+            <label style="font-size:0.72rem">Login *</label>
+            <input type="text" class="cLogin" placeholder="login" autocomplete="off" style="font-size:0.85rem" />
+          </div>
+          <div class="form-group" style="margin:0">
+            <label style="font-size:0.72rem">Hasło *</label>
+            <input type="text" class="cPassword" placeholder="hasło" autocomplete="off" style="font-size:0.85rem" />
+          </div>
+        </div>`;
+        list.appendChild(div);
+      }
+
+      function onAccessLevelChange(sel) {
+        const inp = sel
+          .closest(".cred-access-row-form")
+          .querySelector(".cAccessLevelInp");
+        inp.style.display = sel.value === "__new__" ? "block" : "none";
+      }
+
+      // ─── Edytuj wpis ──────────────────────────────────────────────────────
+      function openEditCredentialModal(credId) {
+        const c = credData.find((x) => x.id === credId);
+        if (!c) return;
+        const { hallOpts, lineOpts } = buildHallLineOptions(
+          getCredHallIds(c),
+          getCredLineIds(c),
+        );
+        const typeOpts = buildObjectTypeOptions(c.objectType);
+        openModal(
+          "Edytuj wpis",
+          `
+        <div class="form-group">
+          <label>Nazwa obiektu *</label>
+          <input type="text" id="ceNameInp" value="${escAttr(c.name)}" />
+        </div>
+        <div class="form-group">
+          <label>Typ obiektu *</label>
+          <select id="ceType" onchange="onCredTypeEditChange()">
+            ${typeOpts}
+            <option value="__new__">+ Dodaj nowy typ…</option>
+          </select>
+          <input type="text" id="ceTypeCustom" placeholder="Nowy typ obiektu" style="display:none;margin-top:0.4rem" />
+        </div>
+        <div class="form-group">
+          <label>Hale (opcjonalnie)</label>
+          <select id="ceHallIds" multiple size="5" onchange="onCredEditHallChange()">
+            ${hallOpts}
+          </select>
+          <small class="cred-multi-hint">Możesz zaznaczyć wiele hal.</small>
+        </div>
+        <div class="form-group">
+          <label>Linie (opcjonalnie)</label>
+          <select id="ceLineIds" multiple size="6">
+            ${lineOpts}
+          </select>
+          <small class="cred-multi-hint">Możesz zaznaczyć wiele linii.</small>
+        </div>
+        <div class="form-group">
+          <label>Uwagi (opcjonalnie)</label>
+          <textarea id="ceNotes" placeholder="Notatka do wpisu">${escHtml(c.notes || "")}</textarea>
+        </div>
+      `,
+          async () => {
+            const name = document.getElementById("ceNameInp").value.trim();
+            const typeRaw = document.getElementById("ceType").value;
+            const objectType =
+              typeRaw === "__new__"
+                ? document.getElementById("ceTypeCustom").value.trim()
+                : typeRaw;
+            if (!name) {
+              alert("Podaj nazwę obiektu");
+              return;
+            }
+            if (!objectType) {
+              alert("Wybierz lub wpisz typ obiektu");
+              return;
+            }
+            const hallIds = getSelectedValues("ceHallIds");
+            const lineIds = getSelectedValues("ceLineIds");
+            const notes = document.getElementById("ceNotes").value.trim();
+            try {
+              await api(`/api/credentials/${credId}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                  name,
+                  objectType,
+                  hallIds,
+                  lineIds,
+                  notes,
+                }),
+              });
+              closeModal();
+              await loadCredentials();
+              if (credSectionOpen) renderCredList();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function onCredTypeEditChange() {
+        const sel = document.getElementById("ceType");
+        document.getElementById("ceTypeCustom").style.display =
+          sel.value === "__new__" ? "block" : "none";
+      }
+
+      function onCredEditHallChange() {
+        const selectedHallIds = getSelectedValues("ceHallIds");
+        const selectedLineIds = getSelectedValues("ceLineIds");
+        const lineSel = document.getElementById("ceLineIds");
+        const { lineOpts } = buildHallLineOptions(
+          selectedHallIds,
+          selectedLineIds,
+        );
+        lineSel.innerHTML = lineOpts;
+      }
+
+      async function deleteCredential(credId, name) {
+        if (!confirm(`Usunąć wpis "${name}" i wszystkie jego hasła?`)) return;
+        try {
+          await api(`/api/credentials/${credId}`, { method: "DELETE" });
+          await loadCredentials();
+          if (credSectionOpen) renderCredList();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ─── Dodaj poziom dostępu do istniejącego wpisu ───────────────────────
+      function openAddAccessModal(credId) {
+        const accessLevelOpts = buildAccessLevelOptions("");
+        openModal(
+          "Dodaj poziom dostępu",
+          `
+        <div class="form-group">
+          <label>Poziom dostępu *</label>
+          <select id="aaLevel" onchange="onAddAccessLevelChange()">
+            <option value="">-- wybierz --</option>
+            ${accessLevelOpts}
+            <option value="__new__">+ Dodaj nowy…</option>
+          </select>
+          <input type="text" id="aaLevelCustom" placeholder="Nowy poziom dostępu" style="display:none;margin-top:0.4rem" />
+        </div>
+        <div class="form-group">
+          <label>Login *</label>
+          <input type="text" id="aaLogin" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Hasło *</label>
+          <input type="text" id="aaPassword" autocomplete="off" />
+        </div>
+      `,
+          async () => {
+            const levelRaw = document.getElementById("aaLevel").value;
+            const accessLevel =
+              levelRaw === "__new__"
+                ? document.getElementById("aaLevelCustom").value.trim()
+                : levelRaw;
+            const login = document.getElementById("aaLogin").value.trim();
+            const password = document.getElementById("aaPassword").value.trim();
+            if (!accessLevel || !login || !password) {
+              alert("Wypełnij wszystkie pola");
+              return;
+            }
+            try {
+              await api(`/api/credentials/${credId}/accesses`, {
+                method: "POST",
+                body: JSON.stringify({ accessLevel, login, password }),
+              });
+              closeModal();
+              await loadCredentials();
+              if (credSectionOpen) renderCredList();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function onAddAccessLevelChange() {
+        const sel = document.getElementById("aaLevel");
+        document.getElementById("aaLevelCustom").style.display =
+          sel.value === "__new__" ? "block" : "none";
+      }
+
+      // ─── Edytuj poziom dostępu ────────────────────────────────────────────
+      function openEditAccessModal(credId, accessId) {
+        const c = credData.find((x) => x.id === credId);
+        const a = c?.accesses.find((x) => x.id === accessId);
+        if (!a) return;
+        const accessLevelOpts = buildAccessLevelOptions(a.accessLevel);
+        openModal(
+          "Edytuj poziom dostępu",
+          `
+        <div class="form-group">
+          <label>Poziom dostępu *</label>
+          <select id="eaLevel" onchange="onEditAccessLevelChange()">
+            ${accessLevelOpts}
+            <option value="__new__">+ Dodaj nowy…</option>
+          </select>
+          <input type="text" id="eaLevelCustom" placeholder="Nowy poziom" style="display:none;margin-top:0.4rem" />
+        </div>
+        <div class="form-group">
+          <label>Login *</label>
+          <input type="text" id="eaLogin" value="${escAttr(a.login)}" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Hasło *</label>
+          <input type="text" id="eaPassword" value="${escAttr(a.password)}" autocomplete="off" />
+        </div>
+      `,
+          async () => {
+            const levelRaw = document.getElementById("eaLevel").value;
+            const accessLevel =
+              levelRaw === "__new__"
+                ? document.getElementById("eaLevelCustom").value.trim()
+                : levelRaw;
+            const login = document.getElementById("eaLogin").value.trim();
+            const password = document.getElementById("eaPassword").value.trim();
+            if (!accessLevel || !login || !password) {
+              alert("Wypełnij wszystkie pola");
+              return;
+            }
+            try {
+              await api(`/api/credentials/${credId}/accesses/${accessId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ accessLevel, login, password }),
+              });
+              closeModal();
+              await loadCredentials();
+              if (credSectionOpen) renderCredList();
+            } catch (e) {
+              alert(e.message);
+            }
+          },
+        );
+      }
+
+      function onEditAccessLevelChange() {
+        const sel = document.getElementById("eaLevel");
+        document.getElementById("eaLevelCustom").style.display =
+          sel.value === "__new__" ? "block" : "none";
+      }
+
+      async function deleteAccess(credId, accessId) {
+        if (!confirm("Usunąć ten poziom dostępu?")) return;
+        try {
+          await api(`/api/credentials/${credId}/accesses/${accessId}`, {
+            method: "DELETE",
+          });
+          await loadCredentials();
+          if (credSectionOpen) renderCredList();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      window.addEventListener("pageshow", async (event) => {
+        const forceReload = sessionStorage.getItem("forceHallsReload") === "1";
+        // W obu przypadkach (bfcache lub jawne żądanie z machine.html) chcemy odświeżyć dane z API.
+        if (!event.persisted && !forceReload) return;
+        sessionStorage.removeItem("forceHallsReload");
+        try {
+          await reloadKeepingState();
+          await loadCredentials();
+          await loadEquipment();
+          const q = (sessionStorage.getItem("hallsSearch") || "").trim();
+          if (q) {
+            searchInput.value = q;
+            document.getElementById("searchClearBtn").style.display =
+              "inline-flex";
+            accordion.style.display = "none";
+            searchResults.style.display = "block";
+            await doSearch(q);
+          } else {
+            clearSearch();
+          }
+        } catch (err) {
+          console.warn("Nie udało się odświeżyć widoku po powrocie:", err);
+        }
+      });
+
+      loadData();
+    </script>
+  </body>
+</html>
