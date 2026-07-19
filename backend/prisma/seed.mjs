@@ -1,18 +1,13 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const prisma = new PrismaClient();
 
 async function main() {
   // Admin user
-  const adminEmail = process.env.ADMIN_EMAIL || 'pawel.kaprian@espersen.com';
-  const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'Ani3lk@165948', 10);
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@example.com';
+  const usingDefaultCreds = !process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD;
+  const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 10);
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
     update: {},
@@ -24,132 +19,197 @@ async function main() {
     },
   });
   console.log('✅ Admin:', admin.email);
+  if (usingDefaultCreds) {
+    console.warn('⚠️  Using default demo admin credentials — set ADMIN_EMAIL / ADMIN_PASSWORD env vars for any real deployment.');
+  }
 
-  // Skip import if data already exists
+  // Skip demo data if data already exists
   const existingHalls = await prisma.hall.count();
   if (existingHalls > 0) {
-    console.log(`ℹ️  Baza zawiera już ${existingHalls} hal(e) – pomijam import danych.`);
+    console.log(`ℹ️  Database already has ${existingHalls} hall(s) — skipping demo data seed.`);
     return;
   }
 
-  // Load database.json from project root (2 levels up)
-  const dbPath = path.join(__dirname, '..', 'database.json');
-  if (!fs.existsSync(dbPath)) {
-    console.error('❌ Nie znaleziono pliku database.json w katalogu głównym projektu!');
-    process.exit(1);
-  }
+  console.log('🏭 Seeding demo data...');
 
-  const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
-  console.log(
-    `📂 Wczytano database.json: ${db.halls?.length ?? 0} hal, ${db.lines?.length ?? 0} linii, ${db.machines?.length ?? 0} maszyn`,
-  );
+  const hall1 = await prisma.hall.create({ data: { name: 'Hall 1 – Production', description: 'Main production hall' } });
+  const hall2 = await prisma.hall.create({ data: { name: 'Hall 2 – Packaging', description: 'Packaging and dispatch' } });
 
-  const hallMap = new Map(); // oldHallId -> new Hall.id
-  const lineMap = new Map(); // oldLineId -> new Line.id
+  const line1 = await prisma.line.create({ data: { name: 'Line A', hallId: hall1.id } });
+  const line2 = await prisma.line.create({ data: { name: 'Line B', hallId: hall1.id } });
+  const line3 = await prisma.line.create({ data: { name: 'Packaging Line 1', hallId: hall2.id } });
+  const line4 = await prisma.line.create({ data: { name: 'Packaging Line 2', hallId: hall2.id } });
 
-  console.log('🏭 Importuję hale...');
-  for (const h of db.halls ?? []) {
-    const hallName = h.label ? `${h.name} – ${h.label}` : h.name;
-    const hall = await prisma.hall.create({
-      data: {
-        name: hallName,
-        description: h.type !== 'unassigned' ? h.type : null,
-      },
-    });
-    hallMap.set(h.id, hall.id);
-  }
-  console.log(`   ✓ ${(db.halls ?? []).length} hal zaimportowanych`);
+  const machines = [
+    {
+      line: line1,
+      name: 'Conveyor Belt CB-100',
+      manufacturer: 'NordTech',
+      model: 'CB-100',
+      yearOfManuf: 2019,
+      description: 'Main feed conveyor for Line A',
+      components: [
+        { name: 'Drive Motor', category: 'MOTOR', manufacturer: 'SEW-Eurodrive', model: 'DRN132', parameters: [
+          { name: 'Power', value: '7.5', unit: 'kW' },
+          { name: 'RPM', value: '1450', unit: 'rpm' },
+          { name: 'Voltage', value: '400', unit: 'V' },
+        ] },
+        { name: 'Frequency Inverter', category: 'INVERTER', manufacturer: 'Danfoss', model: 'VLT 2800', parameters: [
+          { name: 'Power', value: '7.5', unit: 'kW' },
+          { name: 'Input Voltage', value: '400', unit: 'V' },
+        ] },
+      ],
+    },
+    {
+      line: line1,
+      name: 'Robotic Palletizer RP-200',
+      manufacturer: 'PalTech',
+      model: 'RP-200',
+      yearOfManuf: 2021,
+      description: 'End-of-line palletizing robot',
+      components: [
+        { name: 'PLC Controller', category: 'PLC', manufacturer: 'Siemens', model: 'S7-1200', parameters: [
+          { name: 'CPU', value: 'CPU 1214C', unit: null },
+          { name: 'Voltage', value: '24', unit: 'V DC' },
+        ] },
+      ],
+    },
+    {
+      line: line2,
+      name: 'Industrial Mixer IM-50',
+      manufacturer: 'MixWorks',
+      model: 'IM-50',
+      yearOfManuf: 2018,
+      description: 'High-capacity dough mixer',
+      components: [
+        { name: 'Main Motor', category: 'MOTOR', manufacturer: 'ABB', model: 'M3BP 160', parameters: [
+          { name: 'Power', value: '15', unit: 'kW' },
+          { name: 'RPM', value: '960', unit: 'rpm' },
+        ] },
+      ],
+    },
+    {
+      line: line2,
+      name: 'Dough Sheeter DS-30',
+      manufacturer: 'BakeLine',
+      model: 'DS-30',
+      yearOfManuf: 2020,
+      description: 'Continuous dough sheeting line',
+      components: [
+        { name: 'Servo Drive', category: 'INVERTER', manufacturer: 'Danfoss', model: 'VLT AutomationDrive', parameters: [
+          { name: 'Power', value: '5.5', unit: 'kW' },
+        ] },
+      ],
+    },
+    {
+      line: line3,
+      name: 'Wrapping Machine WM-400',
+      manufacturer: 'PackTech',
+      model: 'WM-400',
+      yearOfManuf: 2022,
+      description: 'Flow-wrap packaging machine',
+      components: [
+        { name: 'PLC Controller', category: 'PLC', manufacturer: 'Allen-Bradley', model: 'CompactLogix 5380', parameters: [
+          { name: 'Voltage', value: '24', unit: 'V DC' },
+        ] },
+      ],
+    },
+    {
+      line: line4,
+      name: 'Vacuum Sealer VS-10',
+      manufacturer: 'SealPro',
+      model: 'VS-10',
+      yearOfManuf: 2017,
+      description: 'Vacuum sealing unit for packaged goods',
+      components: [
+        { name: 'Vacuum Pump Motor', category: 'MOTOR', manufacturer: 'WEG', model: 'W22', parameters: [
+          { name: 'Power', value: '2.2', unit: 'kW' },
+          { name: 'RPM', value: '2900', unit: 'rpm' },
+        ] },
+      ],
+    },
+  ];
 
-  console.log('📋 Importuję linie...');
-  for (const l of db.lines ?? []) {
-    const hallId = hallMap.get(l.hall_id);
-    if (!hallId) {
-      console.warn(`   ⚠ Linia ${l.id} – nieznana hala ${l.hall_id}, pomijam`);
-      continue;
-    }
-    const lineName = l.nr ? `${l.name} (${l.nr})` : l.name;
-    const line = await prisma.line.create({
-      data: { name: lineName, description: l.description || null, hallId },
-    });
-    lineMap.set(l.id, line.id);
-  }
-  console.log(`   ✓ ${(db.lines ?? []).length} linii zaimportowanych`);
-
-  const dtrByMachine = new Map();
-  for (const d of db.dtr ?? []) {
-    const list = dtrByMachine.get(d.machine_id) ?? [];
-    list.push(d);
-    dtrByMachine.set(d.machine_id, list);
-  }
-
-  const compByMachine = new Map();
-  for (const c of db.components ?? []) {
-    const list = compByMachine.get(c.machine_id) ?? [];
-    list.push(c);
-    compByMachine.set(c.machine_id, list);
-  }
-
-  console.log('🔧 Importuję maszyny...');
-  const defaultLineMap = new Map(); // newHallId -> defaultLine.id
   let machineCount = 0;
-
-  for (const m of db.machines ?? []) {
-    const newHallId = hallMap.get(m.hall_id);
-    if (!newHallId) {
-      console.warn(`   ⚠ Maszyna ${m.name} – nieznana hala ${m.hall_id}, pomijam`);
-      continue;
-    }
-
-    let lineId;
-    if (m.line_id && lineMap.has(m.line_id)) {
-      lineId = lineMap.get(m.line_id);
-    } else {
-      if (!defaultLineMap.has(newHallId)) {
-        const defaultLine = await prisma.line.create({
-          data: { name: 'Bez linii', hallId: newHallId },
-        });
-        defaultLineMap.set(newHallId, defaultLine.id);
-      }
-      lineId = defaultLineMap.get(newHallId);
-    }
-
-    const serialNumber = (m.nr && m.nr !== m.id) ? m.nr : m.nr || null;
-
+  for (const m of machines) {
     await prisma.machine.create({
       data: {
         name: m.name,
-        serialNumber: serialNumber || null,
-        manufacturer: m.manufacturer || null,
-        model: m.model || null,
-        yearOfManuf: m.year || null,
-        description: m.description || null,
-        lineId,
-        documents: {
-          create: (dtrByMachine.get(m.id) ?? []).map(d => ({
-            name: d.title,
-            url: d.file_url,
-            description: d.description || null,
-          })),
-        },
+        manufacturer: m.manufacturer,
+        model: m.model,
+        yearOfManuf: m.yearOfManuf,
+        description: m.description,
+        lineId: m.line.id,
         components: {
-          create: (compByMachine.get(m.id) ?? []).map(c => ({
+          create: m.components.map(c => ({
             name: c.name,
-            description: c.description || (c.quantity ? `Ilość: ${c.quantity} szt.` : null),
-            notes: c.part_number ? `Nr katalogowy: ${c.part_number}` : null,
+            category: c.category,
+            manufacturer: c.manufacturer,
+            model: c.model,
+            parameters: {
+              create: c.parameters.map((p, i) => ({ name: p.name, value: p.value, unit: p.unit, sortOrder: i })),
+            },
           })),
         },
       },
     });
     machineCount++;
   }
+  console.log(`   ✓ ${machineCount} demo machines created`);
 
-  console.log(`   ✓ ${machineCount} maszyn zaimportowanych`);
-  console.log(`\n🎉 Import ukończony!`);
-  console.log(`   Hale:    ${hallMap.size}`);
-  console.log(`   Linie:   ${lineMap.size} + ${hallMap.size} domyślnych`);
-  console.log(`   Maszyny: ${machineCount}`);
+  // Demo credentials module entry
+  await prisma.credential.create({
+    data: {
+      name: 'PLC panel — Line A',
+      objectType: 'PLC',
+      notes: 'Demo entry — fake credentials for showcase purposes only',
+      hallIds: [hall1.id],
+      lineIds: [line1.id],
+      hallId: hall1.id,
+      lineId: line1.id,
+      accesses: {
+        create: [
+          { accessLevel: 'Technician', login: 'tech', password: 'demo-tech-pass' },
+          { accessLevel: 'Admin', login: 'admin', password: 'demo-admin-pass' },
+        ],
+      },
+    },
+  });
+  console.log('   ✓ 1 demo credential entry created');
+
+  // Demo equipment module
+  const category = await prisma.equipmentCategory.create({
+    data: { name: 'Fire Extinguishers', description: 'Portable fire safety equipment', icon: '🧯' },
+  });
+  const template = await prisma.equipmentTemplate.create({
+    data: {
+      name: 'Powder Extinguisher 6kg',
+      categoryId: category.id,
+      parameters: {
+        create: [
+          { paramKey: 'capacity', name: 'Capacity', unit: 'kg', type: 'text', sortOrder: 0 },
+          { paramKey: 'nextInspection', name: 'Next inspection', unit: null, type: 'text', sortOrder: 1 },
+        ],
+      },
+    },
+  });
+  await prisma.equipment.create({
+    data: {
+      categoryId: category.id,
+      templateId: template.id,
+      name: 'Extinguisher #1',
+      location: 'Hall 1 – near main entrance',
+      parameters: { capacity: '6', nextInspection: '2026-12-01' },
+    },
+  });
+  console.log('   ✓ 1 demo equipment category/template/item created');
+
+  console.log('\n🎉 Demo data seeded!');
+  console.log(`   Halls:    2`);
+  console.log(`   Lines:    4`);
+  console.log(`   Machines: ${machineCount}`);
 }
 
 main()
-  .catch(e => { console.error('❌ Błąd seeda:', e); process.exit(1); })
+  .catch(e => { console.error('❌ Seed error:', e); process.exit(1); })
   .finally(() => prisma.$disconnect());

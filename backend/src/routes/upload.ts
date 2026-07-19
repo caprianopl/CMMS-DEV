@@ -58,11 +58,11 @@ const sanitizeFolderPart = (s: string): string => {
 
 // Pomocnik: zbuduj ścieżkę folderu zdjęć na podstawie parametrów (bez DB)
 function buildPhotoFolderFromParams(zone: string | null, machineName: string | null): string {
-  return `kopia-ur/${sanitizeFolderPart(zone || 'nieznana')}/${sanitizeFolderPart(machineName || 'nieznana')}/foto`;
+  return `cmms/${sanitizeFolderPart(zone || 'nieznana')}/${sanitizeFolderPart(machineName || 'nieznana')}/foto`;
 }
 
 // Pomocnik: zbuduj ścieżkę folderu zdjęć na podstawie danych z DB
-// Format: kopia-ur/{hala}/{maszyna}/foto
+// Format: cmms/{hala}/{maszyna}/foto
 async function buildPhotoFolderPath(machineId: number): Promise<string> {
   const machine = await prisma.machine.findUnique({
     where: { id: machineId },
@@ -78,11 +78,11 @@ async function buildPhotoFolderPath(machineId: number): Promise<string> {
   const hallName = sanitizeFolderPart(machine.line.hall.name);
   const machineName = sanitizeFolderPart(machine.name);
 
-  return `kopia-ur/${hallName}/${machineName}/foto`;
+  return `cmms/${hallName}/${machineName}/foto`;
 }
 
 // Pomocnik: zbuduj ścieżkę folderu dokumentów na podstawie maszyny
-// Format: kopia-ur/{hala}/{linia}/{maszyna}/dtr
+// Format: cmms/{hala}/{linia}/{maszyna}/dtr
 async function buildFolderPath(machineId: number, fileType: 'dtr'): Promise<string> {
   const machine = await prisma.machine.findUnique({
     where: { id: machineId },
@@ -99,7 +99,7 @@ async function buildFolderPath(machineId: number, fileType: 'dtr'): Promise<stri
   const lineName = sanitizeFolderPart(machine.line.name);
   const machineName = sanitizeFolderPart(machine.name);
 
-  return `kopia-ur/${hallName}/${lineName}/${machineName}/${fileType}`;
+  return `cmms/${hallName}/${lineName}/${machineName}/${fileType}`;
 }
 
 // Pomocnik: wyślij buffer na Cloudinary
@@ -132,7 +132,7 @@ function uploadBuffer(
 
 // ─── POST /api/upload/photo ───────────────────────────────────────────────────
 // Przyjmuje: plik (pole "photo") + opcjonalne pola "machineId", "zone", "machineName"
-// Folder Cloudinary jest budowany dynamicznie: kopia-ur/{zone}/{machineName}/foto
+// Folder Cloudinary jest budowany dynamicznie: cmms/{zone}/{machineName}/foto
 // Zwraca: { url, source, folder? }
 router.post(
   '/photo',
@@ -165,7 +165,7 @@ router.post(
       const zone = req.body.zone ? String(req.body.zone) : null;
       const machineNameParam = req.body.machineName ? String(req.body.machineName) : null;
 
-      let folder = 'kopia-ur/nieznana/nieznana/foto';
+      let folder = 'cmms/nieznana/nieznana/foto';
 
       if (machineId) {
         try {
@@ -217,7 +217,7 @@ router.post(
       }
 
       const machineId = req.body.machineId ? parseInt(req.body.machineId, 10) : null;
-      let folder = 'kopia-ur/dokumenty';
+      let folder = 'cmms/dokumenty';
       if (machineId) {
         try {
           folder = await buildFolderPath(machineId, 'dtr');

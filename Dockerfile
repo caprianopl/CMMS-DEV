@@ -23,8 +23,6 @@ COPY --from=builder /app/backend/dist ./backend/dist
 COPY --from=builder /app/backend/node_modules ./backend/node_modules
 COPY --from=builder /app/backend/package*.json ./backend/
 COPY --from=builder /app/backend/prisma ./backend/prisma
-COPY --from=builder /app/backend/database.json ./backend/database.json
-COPY --from=builder /app/backend/scripts ./backend/scripts
 
 COPY frontend/ ./frontend/
 

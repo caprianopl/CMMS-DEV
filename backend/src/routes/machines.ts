@@ -80,7 +80,7 @@ async function cleanEmptyCloudinaryFolders(url: string): Promise<void> {
 }
 
 async function deleteEmptyFolderChain(folderPath: string): Promise<void> {
-  if (!folderPath || !folderPath.includes('/')) return; // Nie usuwamy folderów root-level (np. "kopia-ur")
+  if (!folderPath || !folderPath.includes('/')) return; // Nie usuwamy folderów root-level (np. "cmms")
 
   try {
     // Sprawdź czy folder zawiera jakiekolwiek zasoby
