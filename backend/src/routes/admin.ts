@@ -6,7 +6,7 @@ import { authenticate, requireAdmin, UserPermissions } from '../middleware/auth.
 const router = Router();
 const prisma = new PrismaClient();
 
-const DEFAULT_RESET_PASSWORD = 'ABcd1235';
+const DEFAULT_RESET_PASSWORD = '123456';
 
 router.use(authenticate, requireAdmin);
 
