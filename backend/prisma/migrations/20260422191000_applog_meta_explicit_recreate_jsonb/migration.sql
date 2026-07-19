@@ -1,5 +1,0 @@
--- This migration is a no-op placeholder.
--- The original migration explicitly recreated AppLog.meta as JSONB, but those
--- changes were subsequently reverted. The migration record exists in the
--- production _prisma_migrations table, so this file must exist for
--- `prisma migrate deploy` to complete without a P3009 error.
