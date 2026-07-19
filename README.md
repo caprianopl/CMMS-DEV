@@ -6,6 +6,19 @@ This is a portfolio/demo build: the data is entirely fictional, seeded automatic
 
 ---
 
+## Live demo
+
+**App:** [cmms-dev-pawel-k.up.railway.app](https://cmms-dev-pawel-k.up.railway.app)
+
+| Field    | Value                     |
+| -------- | -------------------------- |
+| Email    | `admin@example.com`        |
+| Password | `Demo1234!@`               |
+
+All data in the demo is fictional (fake halls, machines, and credentials) — feel free to click around, add/edit things, nothing real is at stake.
+
+---
+
 ## Tech stack
 
 | Layer            | Technology                                                        |
