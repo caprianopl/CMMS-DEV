@@ -111,8 +111,7 @@ PORT=3000
 docker-compose up --build -d
 ```
 
-The app is available at: **http://localhost:3000**
-
+The app is available at: https://cmms-dev-pawel-k.up.railway.app/login.html
 On first run it automatically:
 
 - creates the tables (`prisma migrate deploy`)
